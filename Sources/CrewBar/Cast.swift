@@ -1,0 +1,146 @@
+import AppKit
+
+/// A pixel sprite: rows drawn top-down, "." is empty, any other letter is a
+/// colour from `palette`.
+struct Sprite {
+    let rows: [String]
+    let palette: [Character: NSColor]
+}
+
+/// Original pixel characters for the everyday packs. Clawd stays for Claude
+/// Code; this cast acts out everything else, in the same 8-bit style.
+///
+///   Mochi the cat     video (watching), late night (curled up)
+///   Hoot the owl      Excel
+///   Pip the pigeon    Outlook
+///   Kiki the parrot   WhatsApp, meetings (headset)
+///   Bolt the robot    low battery, charging, hot CPU
+///   Bao the panda     focus timer, chai break
+enum Cast {
+    private static func c(_ hex: String) -> NSColor { NSColor(hex: hex) ?? .white }
+    static let ink = c("#141414")
+
+    static let mochi = Sprite(rows: [
+        ".X........X...",
+        ".XX......XX...",
+        ".XXXXXXXXXX...",
+        ".XXEXXXXEXX...",
+        ".XXXXPPXXXX...",
+        "..XXXXXXXX....",
+        "..XXXXXXXX....",
+        "..XXDXXDXX....",
+        "..XX.XX.XX....",
+    ], palette: ["X": c("#d8d2ca"), "D": c("#9c948a"), "E": ink, "P": c("#f0a3a8")])
+
+    static let mochiAsleep = Sprite(rows: [
+        "..X......X....",
+        "..XXXXXXXXXX..",
+        ".XXEEXXXEEXXX.",
+        ".XXXXXPXXXXXXD",
+        ".XXXXXXXXXXXXD",
+        "..XXXXXXXXXXD.",
+    ], palette: ["X": c("#d8d2ca"), "D": c("#9c948a"), "E": ink, "P": c("#f0a3a8")])
+
+    static let hoot = Sprite(rows: [
+        ".X........X.",
+        "XXXXXXXXXXXX",
+        "XWWWXXXXWWWX",
+        "XWEWXXXXWEWX",
+        "XWWWXBBXWWWX",
+        ".XXXXBBXXXX.",
+        ".XLLLLLLLLX.",
+        ".XLLLLLLLLX.",
+        "..OO....OO..",
+    ], palette: ["X": c("#3b8f5a"), "W": c("#f4f4f4"), "E": ink, "B": c("#f0a640"),
+                 "L": c("#a8d5b5"), "O": c("#f0a640")])
+
+    static let pip = Sprite(rows: [
+        "....XXX.....",
+        "...XXXXX....",
+        "..XXEXXXBB..",
+        "..XXXXXX....",
+        ".XXXXXXXX...",
+        "XXWWXXXXXX..",
+        "XWWWWXXXXX..",
+        ".XXXXXXXX...",
+        "...O..O.....",
+    ], palette: ["X": c("#3c7fd9"), "W": c("#9cc3f5"), "E": ink, "B": c("#f0a640"), "O": c("#f0a640")])
+    /// Wing rows 5 and 6 while flapping.
+    static let pipWingUp = "XWWWWWXXXX.."
+    static let pipWingDown = "..WWWXXXXX.."
+
+    static let kiki = Sprite(rows: [
+        "...XXXX.....",
+        "..XXXXXX....",
+        "..XWEXXXYY..",
+        "..XXXXXXYY..",
+        "..XXXXXXX...",
+        ".RXXXXXXXX..",
+        ".RXXXXXXXX..",
+        "..XXXXXXX...",
+        "...TT.TT....",
+    ], palette: ["X": c("#25b864"), "Y": c("#ffd166"), "E": ink, "W": c("#ffffff"),
+                 "R": c("#e24b4a"), "T": c("#1d7a45")])
+
+    static let bolt = Sprite(rows: [
+        ".....A......",
+        ".....X......",
+        ".XXXXXXXXXX.",
+        ".XSSSSSSSSX.",
+        ".XSESSSSESX.",
+        ".XSSSMMSSSX.",
+        ".XXXXXXXXXX.",
+        "XX.XSSSSX.XX",
+        "...XX..XX...",
+    ], palette: ["X": c("#b8c0cc"), "S": c("#1e2a33"), "E": c("#6fe3ff"), "A": c("#e24b4a"),
+                 "M": c("#6fe3ff"), "G": c("#97c459"), "H": c("#ff8a6a")])
+
+    static let bao = Sprite(rows: [
+        ".KK......KK.",
+        ".KXXXXXXXXK.",
+        "XXKKXXXXKKXX",
+        "XXKWXXXXWKXX",
+        "XXXXXKKXXXXX",
+        ".XXXXXXXXXX.",
+        "KKXXXXXXXXKK",
+        "KKXXXXXXXXKK",
+        "..KK....KK..",
+    ], palette: ["X": c("#f4f4f4"), "K": c("#1a1a1a"), "W": c("#ffffff")])
+
+    /// Clawd as a plain sprite, for the desktop scene and the peek (ClawdView has the full act).
+    static let clawd = Sprite(rows: [
+        "..XXXXXXXXXX..",
+        "..XXEXXXXEXX..",
+        "..XXEXXXXEXX..",
+        "XXXXXXXXXXXXXX",
+        "XXXXXXXXXXXXXX",
+        "..XXXXXXXXXX..",
+        "..XXXXXXXXXX..",
+        "..X.X....X.X..",
+        "..X.X....X.X..",
+    ], palette: ["X": c("#d97857"), "E": ink])
+
+    /// Paints a sprite at `px` points per cell, mirrored when `flip`; `recolor` overrides letters.
+    static func paint(_ s: Sprite, rows: [String]? = nil, x: CGFloat, top: CGFloat, px: CGFloat,
+                      flip: Bool = false, recolor: [Character: NSColor] = [:]) {
+        let lines = rows ?? s.rows
+        let w = lines.map(\.count).max() ?? 0
+        for (r, line) in lines.enumerated() {
+            for (c, ch) in line.enumerated() where ch != "." {
+                guard let color = recolor[ch] ?? s.palette[ch] else { continue }
+                let col = CGFloat(flip ? w - 1 - c : c)
+                let x0 = (x + col * px).rounded(), x1 = (x + (col + 1) * px).rounded()
+                let y0 = (top + CGFloat(r) * px).rounded(), y1 = (top + CGFloat(r + 1) * px).rounded()
+                color.setFill()
+                NSRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0).fill()
+            }
+        }
+    }
+
+    /// Replaces the characters at `cols` in `row` with `ch`.
+    static func setting(_ row: String, _ cols: [Int], to ch: Character) -> String {
+        var a = Array(row)
+        for c in cols where a.indices.contains(c) { a[c] = ch }
+        return String(a)
+    }
+}

@@ -1,0 +1,116 @@
+import Foundation
+
+/// A Touch Bar layout for one everyday app: its buttons and the Clawd mood
+/// that goes with it. Buttons press the app's own keyboard shortcuts, so
+/// they need nothing beyond the Accessibility permission CrewBar already has.
+///
+/// Shortcuts come from each app's / site's published shortcut list.
+/// shortcut: they're US-layout key codes and the defaults of each app;
+/// if an app changes a shortcut, update the table here.
+struct AppPack: Equatable {
+    enum Kind: String, CaseIterable { case video, excel, outlook, whatsapp }
+
+    enum Action: Equatable {
+        case keys(String)                 // e.g. "cmd+shift+t"
+        case media(KeySender.MediaKey)    // play/pause, volume
+    }
+
+    struct Button: Equatable {
+        var title: String
+        var symbol: String
+        var action: Action
+        var tint: String? = nil
+    }
+
+    var kind: Kind
+    var name: String           // shown next to Clawd, e.g. "Netflix"
+    var mood: ClawdView.Mood
+    var buttons: [Button]
+
+    static let browsers: Set<String> = [
+        "com.google.Chrome", "com.apple.Safari", "com.microsoft.edgemac", "com.brave.Browser",
+        "company.thebrowser.Browser", "org.mozilla.firefox", "com.operasoftware.Opera",
+    ]
+    static let videoApps: [String: String] = [
+        "com.apple.QuickTimePlayerX": "QuickTime", "org.videolan.vlc": "VLC", "com.colliderli.iina": "IINA",
+        "com.apple.TV": "TV", "com.amazon.aiv.AIVApp": "Prime Video",
+    ]
+    /// Page-title keywords (lowercased) → display name.
+    static let videoSites: [(String, String)] = [
+        ("netflix", "Netflix"), ("prime video", "Prime Video"), ("youtube", "YouTube"),
+        ("hotstar", "Hotstar"), ("jiocinema", "JioCinema"), ("sonyliv", "SonyLIV"), ("zee5", "ZEE5"),
+        ("disney+", "Disney+"), ("hulu", "Hulu"), ("crunchyroll", "Crunchyroll"), ("twitch", "Twitch"),
+        ("vimeo", "Vimeo"), ("mx player", "MX Player"), ("apple tv", "Apple TV"),
+    ]
+
+    /// Which pack fits the frontmost app. `title` is the focused window's
+    /// title (only needed for browsers). Returns nil for apps without a pack.
+    static func match(bundleID: String, title: String?, enabled: Set<Kind> = Set(Kind.allCases)) -> AppPack? {
+        let pack: AppPack?
+        switch bundleID {
+        case "com.microsoft.Excel": pack = excel
+        case "com.microsoft.Outlook": pack = outlook
+        case "net.whatsapp.WhatsApp", "desktop.WhatsApp": pack = whatsapp
+        case let id where videoApps[id] != nil: pack = video(name: videoApps[id]!, native: true)
+        case let id where browsers.contains(id):
+            let t = (title ?? "").lowercased()
+            pack = videoSites.first { t.contains($0.0) }.map { video(name: $0.1, native: false) }
+        default: pack = nil
+        }
+        guard let p = pack, enabled.contains(p.kind) else { return nil }
+        return p
+    }
+
+    // MARK: - Packs
+
+    static func video(name: String, native: Bool) -> AppPack {
+        // YouTube seeks 10 s with j / l (arrows are only 5 s there); most others use the arrows.
+        let back = name == "YouTube" ? "j" : "left"
+        let fwd = name == "YouTube" ? "l" : "right"
+        // Web players use "f"; native apps use the standard macOS full-screen shortcut.
+        let full = native ? "cmd+ctrl+f" : "f"
+        var b: [Button] = [
+            Button(title: "", symbol: "gobackward.10", action: .keys(back)),
+            Button(title: "", symbol: "playpause.fill", action: .media(.playPause), tint: "#e0805c"),
+            Button(title: "", symbol: "goforward.10", action: .keys(fwd)),
+            Button(title: "", symbol: "speaker.wave.1.fill", action: .media(.volumeDown)),
+            Button(title: "", symbol: "speaker.wave.3.fill", action: .media(.volumeUp)),
+            Button(title: "", symbol: "arrow.up.left.and.arrow.down.right", action: .keys(full)),
+        ]
+        if name == "Netflix" { b.append(Button(title: "Skip intro", symbol: "forward.end.fill", action: .keys("s"))) }
+        if name == "YouTube" {
+            b.append(Button(title: "", symbol: "captions.bubble", action: .keys("c")))
+            b.append(Button(title: "Next", symbol: "forward.end.fill", action: .keys("shift+n")))
+        }
+        return AppPack(kind: .video, name: name, mood: .watching, buttons: b)
+    }
+
+    static let excel = AppPack(kind: .excel, name: "Excel", mood: .spreadsheet, buttons: [
+        Button(title: "Sum", symbol: "sum", action: .keys("cmd+shift+t"), tint: "#97c459"),
+        Button(title: "Filter", symbol: "line.3.horizontal.decrease", action: .keys("cmd+shift+f")),
+        Button(title: "", symbol: "arrow.down.to.line", action: .keys("cmd+d")),
+        Button(title: "", symbol: "calendar", action: .keys("ctrl+;")),
+        Button(title: "₹ $", symbol: "banknote", action: .keys("ctrl+shift+4")),
+        Button(title: "", symbol: "percent", action: .keys("ctrl+shift+5")),
+        Button(title: "", symbol: "function", action: .keys("shift+f3")),
+    ])
+
+    static let outlook = AppPack(kind: .outlook, name: "Outlook", mood: .mailing, buttons: [
+        Button(title: "New", symbol: "square.and.pencil", action: .keys("cmd+n"), tint: "#7fc8f0"),
+        Button(title: "Reply", symbol: "arrowshape.turn.up.left", action: .keys("cmd+r")),
+        Button(title: "All", symbol: "arrowshape.turn.up.left.2", action: .keys("cmd+shift+r")),
+        Button(title: "", symbol: "arrowshape.turn.up.right", action: .keys("cmd+j")),
+        Button(title: "Archive", symbol: "archivebox", action: .keys("ctrl+e")),
+        Button(title: "", symbol: "trash", action: .keys("delete")),
+    ])
+
+    static let whatsapp = AppPack(kind: .whatsapp, name: "WhatsApp", mood: .chatting, buttons: [
+        Button(title: "New chat", symbol: "square.and.pencil", action: .keys("cmd+n"), tint: "#5dd17a"),
+        Button(title: "", symbol: "magnifyingglass", action: .keys("cmd+f")),
+        Button(title: "", symbol: "chevron.up", action: .keys("ctrl+shift+tab")),
+        Button(title: "", symbol: "chevron.down", action: .keys("ctrl+tab")),
+        Button(title: "", symbol: "face.smiling", action: .keys("ctrl+cmd+space")),
+        Button(title: "Unread", symbol: "envelope.badge", action: .keys("cmd+shift+u")),
+        Button(title: "", symbol: "bell.slash", action: .keys("cmd+shift+m")),
+    ])
+}
