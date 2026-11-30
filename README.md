@@ -177,7 +177,7 @@ time), and at night the stars come out. Tap anyone to make them hop.
 |---|---|
 | **Kiki** with a headset, live dot | the microphone is in use (calls, meetings) |
 | **Bolt** the robot, red blinking meter | battery at 15% or less, unplugged |
-| **Bolt**, meter filling | just plugged in |
+| **Bolt** plugs in: a charger clicks into its side, lightning, chest cells fill in a green glow, then a spin, a hop and your battery % | just plugged in |
 | **Bolt**, steam, `><` eyes, fan | CPU over 85% |
 | **Bao** the panda, tomato draining | focus session (hold the character 0.6 s: 25 min) |
 | **Bao** sipping chai | the 5-minute break after a focus session |

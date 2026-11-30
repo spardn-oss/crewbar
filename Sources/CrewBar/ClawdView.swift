@@ -41,6 +41,8 @@ final class ClawdView: NSView {
     var workingHard = false
     /// Minimal mode (set once at launch): a still character, no aura, props or particles.
     static var minimal = false
+    /// Battery %, shown when Bolt finishes charging up.
+    var batteryPercent: Int?
     /// Focus timer left, 0…1 (drawn as a draining tomato).
     var focusLeft: CGFloat = 0
     /// Small Control Strip version: stands still, only tiny props.
@@ -714,6 +716,118 @@ final class ClawdView: NSView {
         }
     }
 
+    /// Bolt plugs in: a pixel charger rises and clicks into its side port (spark, flash,
+    /// blue and yellow lightning), the chest cells fill one by one inside a growing green
+    /// glow, then Bolt spins, hops, bursts into stars and shows the battery %. About 4 s.
+    private func drawCharging(t: CGFloat) {
+        let connect: CGFloat = 0.9, cellDur: CGFloat = 0.55
+        let fullAt = connect + 0.3 + 4 * cellDur, spinEnd = fullAt + 0.7
+        let cells = t < connect + 0.3 ? 0 : min(4, Int((t - connect - 0.3) / cellDur) + 1)
+        let full = t >= fullAt
+        let spinning = t > fullAt && t < spinEnd
+        let hop = spinning ? sin((t - fullAt) / (spinEnd - fullAt) * .pi) * 4 : 0
+        let flip = spinning && Int((t - fullAt) / 0.12) % 2 == 1
+        let bx = x + 2, y = baseTop - hop
+        let portX = bx + 24, portY = baseTop + 10
+        func R(_ rx: CGFloat, _ ry: CGFloat, _ w: CGFloat, _ h: CGFloat, _ c: NSColor) {
+            c.setFill(); NSRect(x: rx.rounded(), y: ry.rounded(), width: w, height: h).fill()
+        }
+        let green = NSColor(srgbRed: 0.59, green: 0.77, blue: 0.35, alpha: 1)
+        let blue = NSColor(srgbRed: 0.45, green: 0.78, blue: 1, alpha: 1)
+        let yellow = NSColor(srgbRed: 1, green: 0.83, blue: 0.25, alpha: 1)
+
+        // Flash as the plug clicks in.
+        if t > connect && t < connect + 0.08 { NSColor(srgbRed: 1, green: 0.94, blue: 0.7, alpha: 0.35).setFill(); bounds.fill() }
+        // Green glow, brighter with every cell.
+        if cells > 0 {
+            let glow = CGFloat(cells) / 4
+            for k in stride(from: 3, through: 1, by: -1) {
+                let kk = CGFloat(k)
+                green.withAlphaComponent(0.07 * glow * (4 - kk) * (0.8 + 0.2 * sin(t * 10))).setFill()
+                NSBezierPath(ovalIn: NSRect(x: bx - kk * 3, y: y - kk * 2, width: 24 + kk * 6, height: 18 + kk * 4)).fill()
+            }
+        }
+        // Lightning: on connect, now and then while filling, and when full.
+        if (t > connect && t < connect + 0.5) || (cells > 0 && !full && Int(t * 6) % 5 == 0) || (t > fullAt && t < fullAt + 0.4) {
+            let sd = UInt64(Int(t * 12))
+            lightning(from: NSPoint(x: bx + 4, y: y - 2), color: blue, seed: sd &* 7 &+ 1)
+            lightning(from: NSPoint(x: bx + 18, y: y - 2), color: yellow, seed: sd &* 13 &+ 5)
+        }
+        // Bolt: cells fill, antenna blinks green, ^^ eyes when full.
+        var rows = Cast.bolt.rows
+        rows[7] = "XX.X" + String((0..<4).map { $0 < cells ? Character("G") : Character("S") }) + "X.XX"
+        if full {
+            rows[3] = Cast.setting(rows[3], [3, 8], to: "E")
+            rows[4] = Cast.setting(Cast.setting(rows[4], [3, 8], to: "S"), [2, 4, 7, 9], to: "E")
+        }
+        let antenna = t > connect
+            ? (sin(t * 8) > 0 ? NSColor(srgbRed: 0.71, green: 0.94, blue: 0.48, alpha: 1) : NSColor(srgbRed: 0.29, green: 0.48, blue: 0.16, alpha: 1))
+            : (Cast.bolt.palette["A"] ?? red)
+        Cast.paint(Cast.bolt, rows: rows, x: bx, top: y, px: px, flip: flip, recolor: ["A": antenna])
+        R(portX, portY - hop, 2, 4, NSColor(white: 0.24, alpha: 1))   // side port
+
+        // The charger rises from below, cable swaying, and clicks in.
+        let ease = 1 - pow(1 - min(1, t / connect), 3)
+        let plugY = bounds.height + 8 - (bounds.height + 8 - portY) * ease, plugX = portX + 2
+        let cable = NSColor(white: 0.92, alpha: 1), shade = NSColor(srgbRed: 0.67, green: 0.7, blue: 0.74, alpha: 1)
+        var yy = (plugY + 5).rounded()
+        while yy < bounds.height {
+            let sway = (sin(yy * 0.5 + t * 2) * 0.6 * (1 - ease * 0.7)).rounded()
+            R(plugX + 6 + sway, yy, 2, 1, cable); R(plugX + 7 + sway, yy, 1, 1, shade)
+            yy += 1
+        }
+        R(plugX + 2, plugY + 1, 6, 4, NSColor(srgbRed: 0.81, green: 0.84, blue: 0.86, alpha: 1))
+        R(plugX + 2, plugY + 1, 6, 1, .white); R(plugX + 3, plugY + 5, 4, 1, shade)
+        R(plugX, plugY + 1.5, 2, 1, gold); R(plugX, plugY + 3.5, 2, 1, gold)
+        if t >= connect { R(plugX + 4, plugY + 2, 2, 2, sin(t * 6) > 0 ? green : NSColor(srgbRed: 0.18, green: 0.29, blue: 0.1, alpha: 1)) }
+
+        // Spark burst at the port.
+        if t > connect && t < connect + 0.45 {
+            let k = (t - connect) / 0.45
+            for i in 0..<8 {
+                let a = CGFloat(i) * 0.785
+                R(portX + 1 + cos(a) * (2 + k * 9), portY + 2 + sin(a) * (2 + k * 7), 2, 2, yellow.withAlphaComponent(1 - k))
+            }
+        }
+        // "+" floating up while filling.
+        if cells > 0 && !full {
+            for i in 0..<3 {
+                let ph = (t * 1.3 + CGFloat(i) / 3).truncatingRemainder(dividingBy: 1)
+                let px0 = bx + 2 + CGFloat(i) * 8, py0 = y - 3 - ph * 6
+                R(px0, py0 + 1, 3, 1, green.withAlphaComponent(1 - ph)); R(px0 + 1, py0, 1, 3, green.withAlphaComponent(1 - ph))
+            }
+        }
+        // Star burst when full.
+        if t > fullAt && t < fullAt + 0.8 {
+            let k = (t - fullAt) / 0.8
+            for i in 0..<10 {
+                let a = CGFloat(i) * 0.628
+                let cx = bx + 12 + cos(a) * (4 + k * 16), cy = y + 9 + sin(a) * (3 + k * 10)
+                let c = (i % 2 == 0 ? blue : yellow).withAlphaComponent(1 - k)
+                R(cx - 1, cy, 3, 1, c); R(cx, cy - 1, 1, 3, c)
+            }
+        }
+        // Then the real battery %.
+        if full, t < fullAt + 2.2, let b = batteryPercent {
+            let s = NSAttributedString(string: "\(b)%", attributes: [
+                .font: NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .semibold), .foregroundColor: green])
+            s.draw(at: NSPoint(x: portX + 13, y: (bounds.height - s.size().height) / 2))
+        }
+    }
+
+    /// A short jagged bolt going down from `p`, the same shape for the same seed.
+    private func lightning(from p: NSPoint, color: NSColor, seed: UInt64) {
+        var s = seed
+        func rnd() -> CGFloat { s = s &* 6364136223846793005 &+ 1442695040888963407; return CGFloat(s >> 40) / CGFloat(1 << 24) }
+        let path = NSBezierPath()
+        var q = p
+        path.move(to: q)
+        for _ in 0..<4 { q = NSPoint(x: q.x + (rnd() - 0.5) * 10, y: q.y + 3 + rnd() * 3); path.line(to: q) }
+        path.lineWidth = 1.2
+        color.setStroke()
+        path.stroke()
+    }
+
     /// The plain character for a cast mood (minimal mode).
     static func castSprite(_ m: Mood) -> Sprite {
         switch m {
@@ -815,7 +929,10 @@ final class ClawdView: NSView {
                 NSBezierPath(ovalIn: NSRect(x: x + 13 * px, y: top + 2, width: 6, height: 6)).fill()
             }
 
-        case .lowBattery, .charging, .hot:
+        case .charging:
+            drawCharging(t: t)
+
+        case .lowBattery, .hot:
             // Bolt: chest meter shows the battery; >< eyes, jitter and a fan when hot.
             var rows = Cast.bolt.rows
             var recolor: [Character: NSColor] = [:]

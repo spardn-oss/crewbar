@@ -21,7 +21,7 @@ struct Conditions: Equatable {
 enum Everyday {
     static let lowBattery = 15
     static let hotCPU = 0.85
-    static let chargingFor: TimeInterval = 8
+    static let chargingFor: TimeInterval = 5.5   // Bolt's plug-in animation runs ~4.5 s
     static let doneFor: TimeInterval = 10
     static let focusLength: TimeInterval = 25 * 60
     static let breakLength: TimeInterval = 5 * 60

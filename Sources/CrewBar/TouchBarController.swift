@@ -45,8 +45,10 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         var limits = PlanLimits()
         /// Set while Claude works and you're in a pack app: Clawd shows that work.
         var claude: Sessions.Look? = nil
-        /// That session's full name, shown on the ✨ chip.
+        /// That session's full name, shown when Clawd peeks in.
         var claudeName: String? = nil
+        /// Battery %, shown when Bolt finishes charging up.
+        var battery: Int? = nil
     }
 
     enum Content: Equatable {
@@ -193,6 +195,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
             clawd.mood = e.mood
             clawd.workingHard = false
             clawd.focusLeft = e.focusLeft
+            clawd.batteryPercent = e.battery
             homeStatus.stringValue = e.status
             let stale = e.limits.isStale()
             homeFiveHour.update(e.limits.fiveHour, stale: stale)
