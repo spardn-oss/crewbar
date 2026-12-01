@@ -37,6 +37,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let notifier = Notifier()
     private var claudeDoneAwayAt: Date?
     private var seenDoneAt: Date?
+    /// The "Finished" bar closes by itself: after 8 s, on any key, or when you switch apps.
+    static let finishedShowFor: TimeInterval = 8
+    private var finishedShowing = false
+    private var finishedDismissed: Date?      // the doneAt whose Finished bar you've moved past
+    private var keyMonitor: Any?
+    static var lastKeyAt = Date.distantPast
+    /// Messengers (config "messengers"): Dock badges going up bring a character with the news.
+    private let dockBadges = DockBadges()
     private var homeOpen = false
     /// You asked to see Claude over the current app's own bar (reset on app switch).
     private var claudeOverApp = false
@@ -66,6 +74,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         ClawdView.minimal = config.minimal
+        watchKeysForFinished()
+        if config.messengers {
+            dockBadges.onRise = { [weak self] r in
+                guard r.bundleID != self?.frontBundleID else { return }    // you're already in that app
+                self?.touchBarController.messenger.deliver(.init(bundleID: r.bundleID, name: r.name, added: r.added, dot: r.dot))
+            }
+            touchBarController.messenger.onOpen = { id in
+                if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
+                    NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+                }
+            }
+            dockBadges.start()
+        }
         setUpMenuBarItem()
         // For recording demos: CREWBAR_TANTRUM_DEMO=1 plays every tantrum in turn, one every 6.5 s.
         if ProcessInfo.processInfo.environment["CREWBAR_TANTRUM_DEMO"] != nil {
@@ -156,6 +177,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         refresh()
         // The finish flag only stays up briefly; redraw once it's time to settle.
         if event.hookEventName == "Stop" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.finishedShowFor + 0.1) { [weak self] in self?.refresh() }
             DispatchQueue.main.asyncAfter(deadline: .now() + Everyday.doneFor + 0.1) { [weak self] in self?.refresh() }
         }
     }
@@ -166,6 +188,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var terminalInFront: Bool { config.terminalBundleIDs.contains(frontBundleID) }
 
     @objc private func frontmostAppChanged(_ note: Notification?) {
+        dismissFinished()
+        dockBadges.seen(frontBundleID)             // its badge is seen: only news after this counts
         touchBarController.appSwitched()
         homeOpen = false
         claudeOverApp = false
@@ -314,6 +338,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Moves past the Finished bar (any key, or an app switch).
+    private func dismissFinished() {
+        // Only once it's been up 2 s, so a key you were already typing can't hide it unseen.
+        guard finishedShowing, let d = sessions.shown?.session.doneAt, Date().timeIntervalSince(d) > 2 else { return }
+        finishedDismissed = sessions.shown?.session.doneAt
+        finishedShowing = false
+        refresh()
+    }
+
+    /// Any key you type closes the Finished bar. Key events are only checked, never read or kept.
+    private func watchKeysForFinished() {
+        keyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] _ in
+            Self.lastKeyAt = Date()                                 // messengers wait while you type
+            guard let self = self, self.finishedShowing else { return }
+            DispatchQueue.main.async { self.dismissFinished() }
+        }
+    }
+
     // MARK: - Control Strip
 
     private func setUpControlStrip() {
@@ -384,7 +426,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 || s.question != nil || s.work.running != nil || justDone
         } ?? false
         let needsAnswer = s0.map { $0.permission != nil || $0.question != nil } ?? false
-        let finishedAway = justDone && !inTerminal   // full bar, so the whole session name fits
+        let finishedFresh = s0?.doneAt.map { now.timeIntervalSince($0) < Self.finishedShowFor && $0 != finishedDismissed } == true
+        let finishedAway = finishedFresh && !inTerminal   // full bar, so the whole session name fits
+        finishedShowing = finishedAway
         let packHere = AppPack.match(bundleID: frontBundleID, title: browserTitle, host: siteHost, enabled: config.enabledPacks) ?? autoPack(inTerminal: inTerminal)
         // The full Claude bar: in Terminal and the Claude app (idle too); anywhere when
         // Claude needs you or just finished; or when you asked for it (tap the strip Clawd).

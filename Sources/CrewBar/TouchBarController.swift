@@ -76,6 +76,9 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
     private var presentedTown = false
     /// Tap a character 6 times fast: its tantrum plays across the whole row.
     private let tantrum = TantrumView()
+    /// New-message messengers fly over whichever bar is up (the main row, or the desktop town).
+    let messenger = MessengerView()
+    private var focusRunning = false
     static let rowWidth: CGFloat = 450
     private let statusLabel = NSTextField(labelWithString: "")
     private let messageLabel = NSTextField(labelWithString: "")
@@ -150,6 +153,13 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         usageTracker.onUpdate = { [weak self] in self?.refreshStatus() }
         clawd.onLongPress = { [weak self] in self?.onToggleFocus?() }
         clawd.onTantrum = { [weak self] mood in self?.tantrum.start(TantrumView.kind(for: mood)) }
+        messenger.partner = { [weak self] in self.map { Self.castName($0.clawd.mood) } ?? "friend" }
+        messenger.mayShow = { [weak self] in
+            guard let self = self else { return false }
+            if Date().timeIntervalSince(AppDelegate.lastKeyAt) < 3 || self.focusRunning { return false }   // you're typing / focusing
+            if case .claude(let c)? = self.content, c.permission != nil || c.question != nil { return false } // never over a prompt
+            return true
+        }
         tantrum.targets = { [weak self] in
             guard let self = self, let c = self.content else { return [] }
             return self.row(for: c).arrangedSubviews.filter { !$0.isHidden }
@@ -196,6 +206,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
                 allowButton.glowing = true
             }
         case .everyday(let e):
+            focusRunning = e.focusRunning
             lastLimits = e.limits
             // The app keeps its own character (Kiki, Hoot…); Claude's work shows on the ✨ chip
             // and the Control Strip Clawd.
@@ -656,6 +667,33 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in self?.onAnswered?() }
     }
 
+    /// Puts the messenger on top of `host`, filling it (it moves between the main row and the town).
+    private func pin(_ v: NSView, in host: NSView) {
+        v.removeFromSuperview()
+        v.translatesAutoresizingMaskIntoConstraints = false
+        host.addSubview(v)
+        NSLayoutConstraint.activate([
+            v.leadingAnchor.constraint(equalTo: host.leadingAnchor), v.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+            v.topAnchor.constraint(equalTo: host.topAnchor), v.bottomAnchor.constraint(equalTo: host.bottomAnchor),
+        ])
+    }
+
+    /// The character on the bar now, by name, for the messenger's hello.
+    static func castName(_ m: ClawdView.Mood) -> String {
+        switch m {
+        case .watching, .night: return "Mochi"
+        case .spreadsheet: return "Hoot"
+        case .mailing: return "Pip"
+        case .chatting, .meeting: return "Kiki"
+        case .lowBattery, .charging, .hot: return "Bolt"
+        case .focus, .focusBreak, .calling: return "Bao"
+        case .building: return "crew"
+        case .posing: return "Flo"
+        case .wearing: return "Mimi"
+        default: return "Clawd"
+        }
+    }
+
     private func spacer() -> NSView {
         let v = NSView()
         v.setContentHuggingPriority(.init(1), for: .horizontal)
@@ -682,6 +720,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
                 town.heightAnchor.constraint(equalToConstant: TownView.height),
             ])
             item.view = town
+            pin(messenger, in: town)
         case .main:
             // All rows share one slot and cross-fade.
             let host = NSView()
@@ -697,6 +736,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
             // On top of every row; touches pass through to the buttons.
             tantrum.translatesAutoresizingMaskIntoConstraints = false
             host.addSubview(tantrum)
+            pin(messenger, in: host)
             NSLayoutConstraint.activate([
                 tantrum.leadingAnchor.constraint(equalTo: host.leadingAnchor),
                 tantrum.trailingAnchor.constraint(equalTo: host.trailingAnchor),

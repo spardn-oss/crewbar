@@ -152,6 +152,11 @@ enum SelfTest {
         precondition(ClawdView.nextCombo(0, sinceLast: 99) == 1)
         precondition(ClawdView.nextCombo(4, sinceLast: 0.3) == 5)
         precondition(ClawdView.nextCombo(9, sinceLast: 1.2) == 1)
+        // Messengers: Dock badge labels, and who brings what.
+        precondition(DockBadges.count("5") == (5, false) && DockBadges.count("•") == (1, true) && DockBadges.count("") == (0, false))
+        precondition(DockBadges.count("99+").n == 99)
+        precondition(MessengerView.messenger("net.whatsapp.WhatsApp") == .kiki && MessengerView.messenger("com.apple.mail") == .pip)
+        precondition(MessengerView.messenger("com.example.unknown") == .mimi)
         // Rage: annoyed at 2 quick taps, angry at 4, a tantrum at 6; every cast mood has its own.
         precondition([1, 2, 3, 4, 5, 6].map { ClawdView.rageLevel(combo: $0) } == [0, 1, 1, 2, 2, 3])
         precondition(TantrumView.kind(for: .focus) == .tsunami && TantrumView.kind(for: .thinking) == .rockets)
