@@ -33,14 +33,20 @@ final class DockBadges {
         return (1, true)
     }
 
+    private var inFlight = false                 // main thread only: a hung Dock can't pile up checks
+
     private func poll() {
+        guard !inFlight else { return }
+        inFlight = true
         queue.async { [weak self] in
             guard let self = self else { return }
+            defer { DispatchQueue.main.async { self.inFlight = false } }
             let now = Self.read()
+            let resets = self.reset; self.reset.removeAll()          // apps you opened since the last look
             var rises: [Rise] = []
             for (id, v) in now {
                 let before = self.high[id]
-                if self.reset.remove(id) != nil || (!self.started && before == nil) { self.high[id] = v.n; continue }
+                if resets.contains(id) || (!self.started && before == nil) { self.high[id] = v.n; continue }
                 if v.n > (before ?? 0) {
                     rises.append(Rise(bundleID: id, name: v.name, added: v.n - (before ?? 0), dot: v.dot))
                     self.high[id] = v.n
@@ -103,7 +109,7 @@ final class MessengerView: NSView {
 
     func deliver(_ n: News) {
         let now = CACurrentMediaTime()
-        if let c = cur, c.news.bundleID == n.bundleID, c.end == nil {          // joins the card on screen
+        if let c = cur, c.news.bundleID == n.bundleID, c.end == nil, q < endQ {   // joins the card on screen
             cur?.news.added += n.added; cur?.bump = now; return
         }
         if let i = queue.firstIndex(where: { $0.bundleID == n.bundleID }) { queue[i].added += n.added; return }
@@ -133,7 +139,11 @@ final class MessengerView: NSView {
                 lastShown[cur!.news.bundleID] = now
             } else if queue.isEmpty {
                 timer?.invalidate(); timer = nil; needsDisplay = true; return
-            } else { return }                                                  // waiting: no redraws
+            } else {                                                           // waiting: sleep, look again in 1 s
+                timer?.invalidate(); timer = nil
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.run() }
+                return
+            }
         }
         if q > endQ + 1.6 { cur = nil }
         sparks = sparks.compactMap { s in s.life > 0.03 ? (s.x, s.y, s.life - 0.03) : nil }

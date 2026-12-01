@@ -87,6 +87,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             dockBadges.start()
         }
+        // For recording demos: CREWBAR_MESSENGER_DEMO=1 brings a WhatsApp messenger every 20 s.
+        if ProcessInfo.processInfo.environment["CREWBAR_MESSENGER_DEMO"] != nil {
+            Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in
+                self?.touchBarController.messenger.deliver(.init(bundleID: "net.whatsapp.WhatsApp", name: "WhatsApp", added: 2, dot: false))
+            }
+        }
         setUpMenuBarItem()
         // For recording demos: CREWBAR_TANTRUM_DEMO=1 plays every tantrum in turn, one every 6.5 s.
         if ProcessInfo.processInfo.environment["CREWBAR_TANTRUM_DEMO"] != nil {
