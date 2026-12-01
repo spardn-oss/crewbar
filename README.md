@@ -350,9 +350,17 @@ exactly those.
   "everyday": true,
   "controlStrip": true,
   "staleMinutes": 30,
+  "messengers": false,
   "terminalBundleIDs": ["com.apple.Terminal", "com.googlecode.iterm2"]
 }
 ```
+
+`"messengers": true` turns on messengers: when an app's unread count in the Dock
+goes up (WhatsApp, Mail, Outlook, Teams, Messages, Telegram, Slack, Discord…),
+a character flies in, greets the one on the bar, shows the app and the count with
+Open / Later for a few seconds, then leaves. It needs Accessibility (already
+granted for the shortcuts), waits while you type, and shows each app at most once
+every 2 minutes. Off by default.
 
 A skill is either a plain string or an object: `send` is what gets typed
 (then Return), `icon` is any [SF Symbol](https://developer.apple.com/sf-symbols/) name.
