@@ -189,12 +189,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Reads the front browser page's host and its cached favicon, off the main thread.
     private func lookUpSite() {
-        guard config.enabledPacks.contains(.auto), let app = NSWorkspace.shared.frontmostApplication,
+        guard !config.enabledPacks.isDisjoint(with: [.auto, .gmail]), let app = NSWorkspace.shared.frontmostApplication,
               let id = app.bundleIdentifier, AppPack.browsers.contains(id) else { return }
         let pid = app.processIdentifier
         DispatchQueue.global(qos: .utility).async { [weak self] in
             let host = Logo.browserHost(pid: pid)
-            let img = host.flatMap { Logo.favicon(bundleID: id, host: $0) }
+            let img = host.flatMap { Logo.favicon(bundleID: id, host: $0) }   // only shown by the automatic pack
             DispatchQueue.main.async {
                 guard let self = self, self.frontBundleID == id, host != self.siteHost else { return }
                 self.siteHost = host; self.siteLogo = img
@@ -364,7 +364,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } ?? false
         let needsAnswer = s0.map { $0.permission != nil || $0.question != nil } ?? false
         let finishedAway = justDone && !inTerminal   // full bar, so the whole session name fits
-        let packHere = AppPack.match(bundleID: frontBundleID, title: browserTitle, enabled: config.enabledPacks) ?? autoPack(inTerminal: inTerminal)
+        let packHere = AppPack.match(bundleID: frontBundleID, title: browserTitle, host: siteHost, enabled: config.enabledPacks) ?? autoPack(inTerminal: inTerminal)
         // The full Claude bar: in Terminal / the Claude app while it works; anywhere when
         // Claude needs you or just finished; or when you asked for it (tap the strip Clawd).
         // Otherwise other apps keep their own Touch Bar, and the strip Clawd shows Claude.

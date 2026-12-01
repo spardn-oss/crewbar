@@ -72,6 +72,7 @@ enum SelfTest {
         precondition(AppPack.match(bundleID: "com.google.Chrome", title: "Search results - Google Search") == nil, "plain pages get no pack")
         precondition(AppPack.match(bundleID: "com.google.Chrome", title: "Inbox (3) - me@x.com - Gmail")?.kind == .gmail)
         precondition(AppPack.match(bundleID: "com.google.Chrome", title: "Netflix receipt - me@x.com - Gmail")?.kind == .gmail, "Gmail beats words in the subject")
+        precondition(AppPack.match(bundleID: "com.google.Chrome", title: "Inbox (2) - me@x.com - Acme Mail - Google Chrome", host: "mail.google.com")?.kind == .gmail, "work Gmail")
         precondition(AppPack.match(bundleID: "com.google.Chrome", title: "Budget - Google Sheets - Google Chrome")?.kind == .sheets, "browser name in the title")
         precondition(AppPack.match(bundleID: "com.google.Chrome", title: "Inbox - me@x.com - Gmail - Google Chrome (Incognito)")?.kind == .gmail)
         precondition(Logo.host(of: "docs.google.com/spreadsheets/d/1") == "docs.google.com" && Logo.host(of: "how to cook rice") == nil)

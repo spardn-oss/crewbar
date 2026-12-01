@@ -47,7 +47,7 @@ struct AppPack: Equatable {
 
     /// Which pack fits the frontmost app. `title` is the focused window's
     /// title (only needed for browsers). Returns nil for apps without a pack.
-    static func match(bundleID: String, title: String?, enabled: Set<Kind> = Set(Kind.allCases)) -> AppPack? {
+    static func match(bundleID: String, title: String?, host: String? = nil, enabled: Set<Kind> = Set(Kind.allCases)) -> AppPack? {
         let pack: AppPack?
         switch bundleID {
         case "com.microsoft.Excel": pack = excel
@@ -65,7 +65,8 @@ struct AppPack: Equatable {
             }
             // Site names sit at the end of the title ("Inbox (3) - me@x.com - Gmail"), so an
             // email or sheet that mentions Netflix still gets the right pack.
-            pack = t.hasSuffix("gmail") ? gmail
+            // Work Gmail ends with "<Company> Mail", so the address decides there.
+            pack = t.hasSuffix("gmail") || host == "mail.google.com" ? gmail
                 : t.hasSuffix("google sheets") ? sheets
                 : t.hasSuffix("instagram") || t.contains("• instagram") ? instagram
                 : videoSites.first { t.contains($0.0) }.map { video(name: $0.1, native: false) }

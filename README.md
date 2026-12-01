@@ -145,9 +145,26 @@ desktop keeps Finder's own buttons. Pick it again to turn it off
 ### Tap to play
 
 Tap the character: it gets slapped, recoils away from your finger, squints, and a
-star pops where you tapped. Quick taps build a **combo** (×2, ×3…), with a heart
-every 5 and confetti every 10. Your best combo is saved, and beating it shows
-**best!**. Hold for 0.6 s to start a focus session.
+star pops where you tapped. Keep tapping fast and it gets **angry**: annoyed at 2
+quick taps (a red "!"), angry at 4 (red face, steam, trembling), and at 6 it throws
+a **tantrum across the whole bar** for 5 seconds, then turns away ("hmph") and calms
+down. The buttons get shaken around for show and still work.
+
+| Character | Tantrum |
+|---|---|
+| **Clawd** | Rockets fly across the bar and explode |
+| **Bao** | A bucket of water brings a tsunami that lifts the buttons |
+| **Bolt** | Glitch storm and lightning, the buttons flicker |
+| **Mochi** | Runs across the bar and back, scratch marks everywhere |
+| **Hoot** | A storm of feathers |
+| **Kiki** | "AAAAA!" with sound waves that blow the buttons |
+| **Pip** | Dive-bombs and pecks every button |
+| **Construction crew** | A wrecking ball swings across |
+| **Flo** | Blinding camera flashes |
+| **Mimi** | Her tongue grabs a button and pulls it in |
+
+When calm, the crew hops, dances and stretches every few seconds. Hold for 0.6 s
+to start a focus session.
 
 ## The everyday crew
 
@@ -165,6 +182,9 @@ the page title, read through the Accessibility permission CrewBar already has.
 | **Teams** (desktop app) | **Bao** the panda in a headset: sound bars while talking, hand goes up, call tiles on a laptop | Mute, Camera, Raise hand, Leave, Share screen, Chat (call buttons work during a call) |
 | **System Settings** | A **construction crew**: Rivet hammers (sparks), Brick turns a big gear, a crane hook sways | Back, Search, Wi‑Fi, Bluetooth, Displays, Sound, Battery, Software Update (opens the pane) |
 | **Instagram** (in any browser above) | **Flo** the flamingo poses with a camera: flash, floating hearts, a story ring | Previous/next (stories, posts), scroll up/down, Back, Refresh. Like and Save need a click, so they're not on the bar |
+| **Google Sheets** (in any browser above) | **Hoot** | Fill down, Today's date, %, ₹/$ format, Insert row, Comment |
+| **Gmail** (in any browser above, personal or work) | **Pip** | Compose, Reply, Forward, Archive, Delete, newer/older. Turn on "Keyboard shortcuts" once in Gmail's settings |
+| **Every other app** | **Mimi** the chameleon holds up the app's own logo and takes on its colors. In Chrome, Edge, Brave and Arc it's the site's logo | Apps: Search, New, Undo, Redo, Save, Close. Browsers: Back, Forward, Reload, Find, New tab, Close tab |
 
 Play/pause and volume use the real media keys; Settings buttons open the pane;
 everything else presses the app's own shortcut.
@@ -285,6 +305,7 @@ CrewBar runs on your Mac. It has no account, no analytics and no telemetry.
 | Plan limits from the status line | No. Claude Code hands them to the relay script locally |
 | **Live usage (opt-in)** | **Yes, one HTTPS request** to `api.anthropic.com/api/oauth/usage` — Anthropic's own server — at most every 5 minutes, with your Claude Code login. The login is read from the Keychain only with your permission, kept in memory, and never saved, refreshed or logged. Off unless you turn it on |
 | Usage button, setup help | Opens `claude.ai/settings/usage` or the Claude Code docs in **your browser** when you tap it |
+| Logos for Mimi | No. App icons come from macOS. For sites, CrewBar reads the address bar (Accessibility) and takes that one site's logo from the browser's own saved logos on your Mac, read-only |
 | Install / update | `get.sh` downloads the release from GitHub |
 
 The installer backs up `~/.claude/settings.json` (once, before CrewBar ever
@@ -307,7 +328,7 @@ exactly those.
   "claudeEverywhere": true,
   "notify": true,
   "notifyAfterSeconds": 20,
-  "packs": ["video", "excel", "outlook", "whatsapp", "teams", "settings", "instagram"],
+  "packs": ["video", "excel", "outlook", "whatsapp", "teams", "settings", "instagram", "sheets", "gmail", "auto"],
   "everyday": true,
   "controlStrip": true,
   "staleMinutes": 30,
@@ -324,7 +345,8 @@ Saving the file restarts CrewBar by itself, so changes apply right away.
 
 - macOS draws a small ✕ at the left of any system-modal Touch Bar. Tapping it
   hides CrewBar until the next event, and gives an app its own Touch Bar back.
-  To turn a pack off for good, remove it from `"packs"`.
+  To turn a pack off for good, remove it from `"packs"` (remove `"auto"` to give
+  other apps their own Touch Bar back).
 - App shortcuts assume a US keyboard layout and each app's default shortcuts.
 - The mic check sees any app using the default microphone, including dictation.
 - Allow once / Always allow (hold) press `1` / `2`. If a prompt lists its options in
