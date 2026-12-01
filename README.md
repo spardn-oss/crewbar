@@ -25,6 +25,22 @@ Claude Code is doing, and a cast of characters keeps you company everywhere else
 ![Hoot in Excel with Sum, Filter and other buttons, Clawd peeking in](docs/excel.png)
 ![Minimal mode: just the session, the step and usage](docs/minimal.png)
 
+**More packs:** Teams, System Settings (a construction crew), Instagram, Google Sheets and Gmail
+
+![Bao in a headset in Teams: Mute, Camera, Hand, Leave](docs/teams.png)
+![The construction crew in System Settings: Back, Search, Wi-Fi, Bluetooth, Display](docs/settings.png)
+![Flo the flamingo on Instagram: previous, next, scroll, Back, Refresh](docs/instagram.png)
+![Hoot in Google Sheets: Fill, Date, percent, currency, Row](docs/sheets.png)
+![Pip in Gmail: Compose, Reply, Forward, Archive](docs/gmail.png)
+
+**Every other app:** Mimi the chameleon holds up its logo (here GitHub in Chrome)
+
+![Mimi holding the GitHub logo, with browser buttons](docs/mimi.png)
+
+**Tap a character 6 times fast:** a tantrum sweeps the whole bar (here a tsunami)
+
+![A tsunami wave washing over the Touch Bar buttons](docs/tantrum.png)
+
 **Install** (macOS, MacBook Pro with Touch Bar):
 
 ```
