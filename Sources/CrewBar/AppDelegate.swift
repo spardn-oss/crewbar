@@ -303,6 +303,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         refresh()
     }
 
+    /// Menu bar → Copy Touch Bar picture: the bar as it is now, on the clipboard, ready to paste.
+    @objc private func copyTouchBarPicture() {
+        // Half a second, so the menu is gone and the bar is awake again.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+            p.arguments = ["-b", "-c"]          // -b: the Touch Bar, -c: to the clipboard
+            try? p.run()
+        }
+    }
+
     // MARK: - Control Strip
 
     private func setUpControlStrip() {
@@ -615,6 +626,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let setupItem = NSMenuItem(title: "Set up live usage…", action: #selector(openUsageSetup), keyEquivalent: "")
         setupItem.target = self
         menu.addItem(setupItem)
+        let shotItem = NSMenuItem(title: "Copy Touch Bar picture", action: #selector(copyTouchBarPicture), keyEquivalent: "")
+        shotItem.target = self
+        menu.addItem(shotItem)
         let minimalItem = NSMenuItem(title: "Minimal mode (no animations)", action: #selector(toggleMinimal), keyEquivalent: "")
         minimalItem.target = self
         minimalItem.state = config.minimal ? .on : .off
