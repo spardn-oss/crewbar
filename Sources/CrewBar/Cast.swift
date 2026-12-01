@@ -137,6 +137,17 @@ enum Cast {
         "....D.......",
     ], palette: ["F": c("#ff6fa8"), "D": c("#d94f8a"), "N": c("#222222"), "E": ink])
 
+    /// Mimi the chameleon (any app without its own pack): takes the colors of the app's logo.
+    static let mimi = Sprite(rows: [
+        "...GGGGG......",
+        "..GGGGGGG.....",
+        ".GGWEGGGGG....",
+        "GGGGGGGGGGG...",
+        ".GSGSGSGSGGG.T",
+        "..GGGGGGGGGG.T",
+        "...GG...GG.TT.",
+    ], palette: ["G": c("#5dd17a"), "S": c("#2e8b57"), "W": c("#ffffff"), "E": ink, "T": c("#5dd17a")])
+
     /// Clawd as a plain sprite, for the desktop scene and the peek (ClawdView has the full act).
     static let clawd = Sprite(rows: [
         "..XXXXXXXXXX..",

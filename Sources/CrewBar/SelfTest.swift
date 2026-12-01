@@ -69,7 +69,17 @@ enum SelfTest {
         precondition(AppPack.match(bundleID: "com.google.Chrome", title: "Stranger Things | Netflix")?.name == "Netflix")
         precondition(AppPack.match(bundleID: "com.google.Chrome", title: "Prime Video: The Boys")?.name == "Prime Video")
         precondition(AppPack.match(bundleID: "com.apple.Safari", title: "lofi beats - YouTube")?.name == "YouTube")
-        precondition(AppPack.match(bundleID: "com.google.Chrome", title: "Inbox - Gmail") == nil, "plain pages get no pack")
+        precondition(AppPack.match(bundleID: "com.google.Chrome", title: "Search results - Google Search") == nil, "plain pages get no pack")
+        precondition(AppPack.match(bundleID: "com.google.Chrome", title: "Inbox (3) - me@x.com - Gmail")?.kind == .gmail)
+        precondition(AppPack.match(bundleID: "com.google.Chrome", title: "Netflix receipt - me@x.com - Gmail")?.kind == .gmail, "Gmail beats words in the subject")
+        precondition(AppPack.match(bundleID: "com.google.Chrome", title: "Budget - Google Sheets - Google Chrome")?.kind == .sheets, "browser name in the title")
+        precondition(AppPack.match(bundleID: "com.google.Chrome", title: "Inbox - me@x.com - Gmail - Google Chrome (Incognito)")?.kind == .gmail)
+        precondition(Logo.host(of: "docs.google.com/spreadsheets/d/1") == "docs.google.com" && Logo.host(of: "how to cook rice") == nil)
+        precondition(Logo.siteName("www.notion.so") == "Notion")
+        let dot = NSImage(size: NSSize(width: 20, height: 20), flipped: false) { r in
+            NSColor.systemRed.setFill(); r.fill(); NSColor.white.setFill(); NSRect(x: 0, y: 0, width: 6, height: 6).fill(); return true }
+        let px = Logo.pixelate(dot)!
+        precondition(px.cells.count == Logo.size && px.body.redComponent > 0.8 && px.body.greenComponent < 0.5, "logo's main color")
         precondition(AppPack.match(bundleID: "org.videolan.vlc", title: nil)?.kind == .video)
         precondition(AppPack.match(bundleID: "com.microsoft.Excel", title: nil, enabled: [.video]) == nil, "disabled pack")
         precondition(AppPack.match(bundleID: "com.microsoft.teams2", title: nil)?.kind == .teams)
@@ -82,7 +92,7 @@ enum SelfTest {
         precondition(yt.buttons.first?.action == .keys("j"), "YouTube seeks 10 s with j")
 
         // Every built-in shortcut parses; junk doesn't.
-        let packs = [AppPack.excel, AppPack.outlook, AppPack.whatsapp, AppPack.teams, AppPack.settings, AppPack.instagram, netflix, yt, AppPack.video(name: "VLC", native: true)]
+        let packs = [AppPack.excel, AppPack.outlook, AppPack.whatsapp, AppPack.teams, AppPack.settings, AppPack.instagram, AppPack.sheets, AppPack.gmail, AppPack.auto(name: "x", browser: true, logo: nil), AppPack.auto(name: "x", browser: false, logo: nil), netflix, yt, AppPack.video(name: "VLC", native: true)]
         for pack in packs { for b in pack.buttons { if case .keys(let k) = b.action {
             precondition(KeySender.parse(k) != nil, "unparsed shortcut \(k) in \(pack.name)")
         } } }
@@ -119,7 +129,7 @@ enum SelfTest {
         precondition(TouchBarController.shortPrompt("Something else") == "Something else")
 
         // Everyday moods are acted by the cast; Claude's stay Clawd.
-        for m: ClawdView.Mood in [.watching, .night, .spreadsheet, .mailing, .chatting, .meeting, .lowBattery, .charging, .hot, .focus, .focusBreak, .calling, .building, .posing] {
+        for m: ClawdView.Mood in [.watching, .night, .spreadsheet, .mailing, .chatting, .meeting, .lowBattery, .charging, .hot, .focus, .focusBreak, .calling, .building, .posing, .wearing] {
             precondition(ClawdView.castMoods.contains(m), "\(m) has a character")
         }
         for m: ClawdView.Mood in [.idle, .thinking, .editing, .asking, .done, .sleeping] {

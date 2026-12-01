@@ -30,6 +30,7 @@ final class ClawdView: NSView {
         case asking, compacting, done, sleeping
         case watching, spreadsheet, mailing, chatting, meeting, lowBattery, charging, hot, focus, focusBreak, night
         case calling, building, posing      // Teams, Settings, Instagram
+        case wearing                        // any other app: Mimi wears its logo
     }
 
     var mood: Mood = .idle {
@@ -369,6 +370,23 @@ final class ClawdView: NSView {
     /// Drawn mirrored, so a Clawd at the right end of a bar faces left and his
     /// beam, punches and wand point into the bar (the peek).
     var mirrored = false
+
+    /// The front app's logo, for Mimi (the automatic pack). Pixelated once per change;
+    /// Mimi fades from the old colors to the new ones.
+    var logo: NSImage? {
+        didSet {
+            guard logo !== oldValue else { return }
+            let new = logo.flatMap(Logo.pixelate)
+            guard new != logoPixels else { return }   // same logo, new NSImage: don't replay the change
+            let old = logoPixels
+            logoPixels = new
+            if let o = old { fromColors = (o.body, o.stripe) }
+            logoAt = CACurrentMediaTime()
+        }
+    }
+    private var logoPixels: Logo.Pixels?
+    private var fromColors: (NSColor, NSColor)?
+    private var logoAt: CFTimeInterval = 0
 
     override func draw(_ dirtyRect: NSRect) {
         if mirrored {
@@ -714,7 +732,7 @@ final class ClawdView: NSView {
 
     static let castMoods: Set<Mood> = [.watching, .night, .spreadsheet, .mailing, .chatting, .meeting,
                                        .lowBattery, .charging, .hot, .focus, .focusBreak,
-                                       .calling, .building, .posing]
+                                       .calling, .building, .posing, .wearing]
 
     /// Draws a sprite; `rows` swaps in animated rows, `recolor` overrides palette letters.
     private func paint(_ s: Sprite, rows: [String]? = nil, x: CGFloat, top: CGFloat,
@@ -851,6 +869,7 @@ final class ClawdView: NSView {
         case .focus, .focusBreak, .calling: return Cast.bao
         case .building: return Cast.rivet
         case .posing: return Cast.flo
+        case .wearing: return Cast.mimi
         default: return Cast.mochi
         }
     }
@@ -985,6 +1004,41 @@ final class ClawdView: NSView {
         NSBezierPath(ovalIn: NSRect(x: cx - 3.5, y: cy - 3.5, width: 7, height: 7)).fill()
     }
 
+    /// Any app: Mimi the chameleon turns the colors of the app's logo and holds it up on a sign.
+    private func drawWearing(t: CGFloat, top: CGFloat, blink: Bool) {
+        let cell = cellPainter(x: x, top: top, pxX: px, pxY: px, left: false)
+        let base = (Cast.mimi.palette["G"]!, Cast.mimi.palette["S"]!)
+        let goal = logoPixels.map { ($0.body, $0.stripe) } ?? base
+        let from = fromColors ?? base
+        let k = CGFloat(min(1, (CACurrentMediaTime() - logoAt) / 0.8))
+        func mix(_ a: NSColor, _ b: NSColor) -> NSColor { a.usingColorSpace(.sRGB)?.blended(withFraction: k, of: b) ?? b }
+        let body = mix(from.0, goal.0), stripe = mix(from.1, goal.1)
+        var recolor: [Character: NSColor] = ["G": body, "T": body, "S": stripe]
+        if blink { recolor["E"] = body; recolor["W"] = body }
+        let bob = sin(t * 1.6) * 0.4
+        paint(Cast.mimi, x: x, top: top + 2 * px + bob, recolor: recolor)
+        if t.truncatingRemainder(dividingBy: 4) > 3.5 {          // tongue flick
+            for c in -1...0 { cell(CGFloat(c), 5 + bob / px, NSColor(srgbRed: 1, green: 0.44, blue: 0.57, alpha: 1), 1) }
+        }
+        // The sign: a post and a dark board with the logo, 10×10.
+        for r in 2...9 { cell(15, CGFloat(r), NSColor(srgbRed: 0.54, green: 0.35, blue: 0.17, alpha: 1), 1) }
+        let n = Logo.size
+        for c in 16...(17 + n) { for r in -1...(n) { cell(CGFloat(c), CGFloat(r), NSColor(white: 0.17, alpha: 1), 1) } }
+        if let cells = logoPixels?.cells {
+            let pop = min(1, k * 1.4)                           // the new logo pops in
+            let lp = cellPainter(x: x + (17 + CGFloat(n) / 2 * (1 - pop)) * px, top: top + (CGFloat(n) / 2 * (1 - pop)) * px,
+                                 pxX: px * pop, pxY: px * pop, left: false)
+            for (r, row) in cells.enumerated() { for (c, color) in row.enumerated() {
+                if let color = color { lp(CGFloat(c), CGFloat(r), color, 1) }
+            } }
+        }
+        // Sparkles in the logo's color.
+        for i in 0..<3 {
+            let a = t * 2 + CGFloat(i) * 2.1
+            cell(32 + cos(a) * 2.5, 4 + sin(a) * 2.5, body, 0.75)
+        }
+    }
+
     private func drawCast(t: CGFloat) {
         let top = baseTop + 9 * px * 0.12 * slapRecoil.squash
         let cell = cellPainter(x: x, top: top, pxX: px, pxY: px, left: false)
@@ -1079,6 +1133,8 @@ final class ClawdView: NSView {
             drawBuilding(t: t, top: top)
         case .posing:
             drawPosing(t: t, top: top)
+        case .wearing:
+            drawWearing(t: t, top: top, blink: blink)
 
         case .charging:
             drawCharging(t: t)

@@ -193,6 +193,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
             // The app keeps its own character (Kiki, Hoot…); Claude's work shows on the ✨ chip
             // and the Control Strip Clawd.
             clawd.mood = e.mood
+            clawd.logo = e.pack?.logo
             clawd.workingHard = false
             clawd.focusLeft = e.focusLeft
             clawd.batteryPercent = e.battery

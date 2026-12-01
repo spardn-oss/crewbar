@@ -26,6 +26,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var everydayTimer: Timer?
     private var titleTimer: Timer?
     private var browserTitle: String?
+    /// The page in front (Chromium browsers) and its cached favicon, for the automatic pack.
+    private var siteHost: String?
+    private var siteLogo: NSImage?
     private var lastTerminal: NSRunningApplication?
     /// The last app Claude was used in (a terminal or the Claude desktop app): where "Go to Claude" goes.
     private var lastClaudeApp: NSRunningApplication?
@@ -158,19 +161,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         homeOpen = false
         claudeOverApp = false
         browserTitle = nil
+        siteHost = nil; siteLogo = nil
         titleTimer?.invalidate(); titleTimer = nil
         if terminalInFront { lastTerminal = NSWorkspace.shared.frontmostApplication }
         if terminalInFront || frontBundleID == Self.claudeDesktop { lastClaudeApp = NSWorkspace.shared.frontmostApplication }
         // Browsers: the page title tells us Netflix vs YouTube vs Instagram vs anything else.
-        if AppPack.browsers.contains(frontBundleID), !config.enabledPacks.isDisjoint(with: [.video, .instagram]) {
+        if AppPack.browsers.contains(frontBundleID),
+           !config.enabledPacks.isDisjoint(with: [.video, .instagram, .sheets, .gmail, .auto]) {
             browserTitle = Self.focusedWindowTitle()
+            lookUpSite()
             titleTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
                 guard let self = self else { return }
                 let t = Self.focusedWindowTitle()
-                if t != self.browserTitle { self.browserTitle = t; self.refresh() }
+                if t != self.browserTitle { self.browserTitle = t; self.lookUpSite(); self.refresh() }
             }
         }
         refresh()
+    }
+
+    /// Reads the front browser page's host and its cached favicon, off the main thread.
+    private func lookUpSite() {
+        guard config.enabledPacks.contains(.auto), let app = NSWorkspace.shared.frontmostApplication,
+              let id = app.bundleIdentifier, AppPack.browsers.contains(id) else { return }
+        let pid = app.processIdentifier
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let host = Logo.browserHost(pid: pid)
+            let img = host.flatMap { Logo.favicon(bundleID: id, host: $0) }
+            DispatchQueue.main.async {
+                guard let self = self, self.frontBundleID == id, host != self.siteHost else { return }
+                self.siteHost = host; self.siteLogo = img
+                self.refresh()
+            }
+        }
+    }
+
+    /// Any other app gets Mimi with its own logo (a site's favicon in Chromium browsers).
+    /// Not in Terminal, the Claude app, CrewBar itself, or on the desktop (the town lives there).
+    private func autoPack(inTerminal: Bool) -> AppPack? {
+        guard config.enabledPacks.contains(.auto), !inTerminal, let app = NSWorkspace.shared.frontmostApplication,
+              app.activationPolicy == .regular,   // Dock apps only: not the login window or system prompts
+              let id = app.bundleIdentifier, id != Self.claudeDesktop, id != Bundle.main.bundleIdentifier,
+              !Self.onDesktop() else { return nil }
+        if AppPack.browsers.contains(id) {
+            return .auto(name: siteHost.map(Logo.siteName) ?? app.localizedName ?? "Browser", browser: true,
+                         logo: siteLogo ?? app.icon)
+        }
+        return .auto(name: app.localizedName ?? "App", browser: false, logo: app.icon)
     }
 
     /// Finder is in front with none of its windows open: you're looking at the desktop.
@@ -320,7 +356,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } ?? false
         let needsAnswer = s0.map { $0.permission != nil || $0.question != nil } ?? false
         let finishedAway = justDone && !inTerminal   // full bar, so the whole session name fits
-        let packHere = AppPack.match(bundleID: frontBundleID, title: browserTitle, enabled: config.enabledPacks)
+        let packHere = AppPack.match(bundleID: frontBundleID, title: browserTitle, enabled: config.enabledPacks) ?? autoPack(inTerminal: inTerminal)
         // The full Claude bar: in Terminal / the Claude app while it works; anywhere when
         // Claude needs you or just finished; or when you asked for it (tap the strip Clawd).
         // Otherwise other apps keep their own Touch Bar, and the strip Clawd shows Claude.

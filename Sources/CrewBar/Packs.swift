@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 /// A Touch Bar layout for one everyday app: its buttons and the Clawd mood
 /// that goes with it. Buttons press the app's own keyboard shortcuts, so
@@ -8,7 +8,7 @@ import Foundation
 /// shortcut: they're US-layout key codes and the defaults of each app;
 /// if an app changes a shortcut, update the table here.
 struct AppPack: Equatable {
-    enum Kind: String, CaseIterable { case video, excel, outlook, whatsapp, teams, settings, instagram }
+    enum Kind: String, CaseIterable { case video, excel, outlook, whatsapp, teams, settings, instagram, sheets, gmail, auto }
 
     enum Action: Equatable {
         case keys(String)                 // e.g. "cmd+shift+t"
@@ -27,6 +27,7 @@ struct AppPack: Equatable {
     var name: String           // shown next to Clawd, e.g. "Netflix"
     var mood: ClawdView.Mood
     var buttons: [Button]
+    var logo: NSImage? = nil   // the automatic pack: the app's or site's own logo
 
     static let browsers: Set<String> = [
         "com.google.Chrome", "com.apple.Safari", "com.microsoft.edgemac", "com.brave.Browser",
@@ -57,8 +58,16 @@ struct AppPack: Equatable {
         case "com.burbn.instagram": pack = instagram
         case let id where videoApps[id] != nil: pack = video(name: videoApps[id]!, native: true)
         case let id where browsers.contains(id):
-            let t = (title ?? "").lowercased()
-            pack = t.contains("instagram") ? instagram
+            var t = (title ?? "").lowercased()
+            // Window titles end with the browser's name ("… - Google Chrome (Incognito)"): drop it.
+            for mark in [" - google chrome", " - brave", " - microsoft", " — mozilla firefox", " - mozilla firefox", " - opera"] {
+                if let r = t.range(of: mark, options: .backwards) { t = String(t[..<r.lowerBound]); break }
+            }
+            // Site names sit at the end of the title ("Inbox (3) - me@x.com - Gmail"), so an
+            // email or sheet that mentions Netflix still gets the right pack.
+            pack = t.hasSuffix("gmail") ? gmail
+                : t.hasSuffix("google sheets") ? sheets
+                : t.hasSuffix("instagram") || t.contains("• instagram") ? instagram
                 : videoSites.first { t.contains($0.0) }.map { video(name: $0.1, native: false) }
         default: pack = nil
         }
@@ -153,4 +162,45 @@ struct AppPack: Equatable {
         Button(title: "Back", symbol: "arrow.uturn.left", action: .keys("cmd+[")),
         Button(title: "", symbol: "arrow.clockwise", action: .keys("cmd+r"), tint: "#ff6fa8"),
     ])
+
+    // From Google's Sheets shortcut list (Mac). There's no official filter shortcut.
+    static let sheets = AppPack(kind: .sheets, name: "Sheets", mood: .spreadsheet, buttons: [
+        Button(title: "Fill", symbol: "arrow.down.to.line", action: .keys("cmd+d"), tint: "#34a853"),
+        Button(title: "", symbol: "calendar", action: .keys("cmd+;")),
+        Button(title: "", symbol: "percent", action: .keys("ctrl+shift+5")),
+        Button(title: "₹ $", symbol: "banknote", action: .keys("ctrl+shift+4")),
+        Button(title: "Row", symbol: "plus.rectangle", action: .keys("cmd+alt+=")),
+        Button(title: "", symbol: "text.bubble", action: .keys("cmd+alt+m")),
+    ])
+
+    // Gmail's single-key shortcuts; they need "Keyboard shortcuts on" in Gmail's settings.
+    static let gmail = AppPack(kind: .gmail, name: "Gmail", mood: .mailing, buttons: [
+        Button(title: "Compose", symbol: "square.and.pencil", action: .keys("c"), tint: "#ea4335"),
+        Button(title: "Reply", symbol: "arrowshape.turn.up.left", action: .keys("r")),
+        Button(title: "", symbol: "arrowshape.turn.up.right", action: .keys("f")),
+        Button(title: "", symbol: "archivebox", action: .keys("e")),
+        Button(title: "", symbol: "trash", action: .keys("shift+3")),
+        Button(title: "", symbol: "chevron.up", action: .keys("k")),
+        Button(title: "", symbol: "chevron.down", action: .keys("j")),
+    ])
+
+    /// Any other app: Mimi wears its logo; the shortcuts nearly every Mac app shares.
+    static func auto(name: String, browser: Bool, logo: NSImage?) -> AppPack {
+        let b: [Button] = browser ? [
+            Button(title: "", symbol: "chevron.left", action: .keys("cmd+[")),
+            Button(title: "", symbol: "chevron.right", action: .keys("cmd+]")),
+            Button(title: "", symbol: "arrow.clockwise", action: .keys("cmd+r")),
+            Button(title: "", symbol: "magnifyingglass", action: .keys("cmd+f")),
+            Button(title: "Tab", symbol: "plus", action: .keys("cmd+t")),
+            Button(title: "", symbol: "xmark", action: .keys("cmd+w")),
+        ] : [
+            Button(title: "", symbol: "magnifyingglass", action: .keys("cmd+f")),
+            Button(title: "New", symbol: "plus", action: .keys("cmd+n")),
+            Button(title: "", symbol: "arrow.uturn.backward", action: .keys("cmd+z")),
+            Button(title: "", symbol: "arrow.uturn.forward", action: .keys("cmd+shift+z")),
+            Button(title: "", symbol: "square.and.arrow.down", action: .keys("cmd+s")),
+            Button(title: "", symbol: "xmark", action: .keys("cmd+w")),
+        ]
+        return AppPack(kind: .auto, name: name, mood: .wearing, buttons: b, logo: logo)
+    }
 }
