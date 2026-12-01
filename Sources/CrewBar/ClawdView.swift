@@ -464,6 +464,8 @@ final class ClawdView: NSView {
         // The Control Strip is too small for the crew and their props (they'd cover the %):
         // it always shows Clawd, with a small badge for the mood.
         if Self.minimal && Self.castMoods.contains(mood) && !compact {
+            // Minimal still shows which app or site you're in: Mimi keeps her logo sign, standing still.
+            if mood == .wearing { drawWearing(t: 0, top: baseTop, blink: false, still: true); return }
             Cast.paint(Self.castSprite(mood), x: x, top: mood == .night ? baseTop + 3 * px : baseTop, px: px)
             return
         }
@@ -1056,19 +1058,19 @@ final class ClawdView: NSView {
     }
 
     /// Any app: Mimi the chameleon turns the colors of the app's logo and holds it up on a sign.
-    private func drawWearing(t: CGFloat, top: CGFloat, blink: Bool) {
+    private func drawWearing(t: CGFloat, top: CGFloat, blink: Bool, still: Bool = false) {
         let cell = cellPainter(x: x, top: top, pxX: px, pxY: px, left: false)
         let base = (Cast.mimi.palette["G"]!, Cast.mimi.palette["S"]!)
         let goal = logoPixels.map { ($0.body, $0.stripe) } ?? base
         let from = fromColors ?? base
-        let k = CGFloat(min(1, (CACurrentMediaTime() - logoAt) / 0.8))
+        let k = still ? 1 : CGFloat(min(1, (CACurrentMediaTime() - logoAt) / 0.8))
         func mix(_ a: NSColor, _ b: NSColor) -> NSColor { a.usingColorSpace(.sRGB)?.blended(withFraction: k, of: b) ?? b }
         let body = mix(from.0, goal.0), stripe = mix(from.1, goal.1)
         var recolor: [Character: NSColor] = ["G": body, "T": body, "S": stripe]
         if blink { recolor["E"] = body; recolor["W"] = body }
-        let bob = sin(t * 1.6) * 0.4
+        let bob = still ? 0 : sin(t * 1.6) * 0.4
         paint(Cast.mimi, x: x, top: top + 2 * px + bob, recolor: recolor)
-        if t.truncatingRemainder(dividingBy: 4) > 3.5 {          // tongue flick
+        if !still && t.truncatingRemainder(dividingBy: 4) > 3.5 {          // tongue flick
             for c in -1...0 { cell(CGFloat(c), 5 + bob / px, NSColor(srgbRed: 1, green: 0.44, blue: 0.57, alpha: 1), 1) }
         }
         // The sign: a post and a dark board with the logo, 10×10.
@@ -1084,7 +1086,7 @@ final class ClawdView: NSView {
             } }
         }
         // Sparkles in the logo's color.
-        for i in 0..<3 {
+        for i in 0..<(still ? 0 : 3) {
             let a = t * 2 + CGFloat(i) * 2.1
             cell(32 + cos(a) * 2.5, 4 + sin(a) * 2.5, body, 0.75)
         }
