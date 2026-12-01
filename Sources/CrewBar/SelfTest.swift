@@ -170,6 +170,7 @@ enum SelfTest {
         precondition([1, 2, 3, 4, 5, 6].map { ClawdView.rageLevel(combo: $0) } == [0, 1, 1, 2, 2, 3])
         precondition(TantrumView.kind(for: .focus) == .tsunami && TantrumView.kind(for: .thinking) == .rockets)
         precondition(Set(ClawdView.castMoods.map(TantrumView.kind(for:))).count >= 9, "tantrums for the cast")
+        precondition((0..<50).allSatisfy { _ in TantrumView.random(after: .rockets) != .rockets }, "never the same tantrum twice")
 
         // Plan limits from a status-line payload (documented shape).
         let sl = try! JSONSerialization.jsonObject(with: Data(#"{"model":{"display_name":"Opus"},"rate_limits":{"five_hour":{"used_percentage":30,"resets_at":2000000000},"seven_day":{"used_percentage":62.4,"resets_at":2000300000}}}"#.utf8)) as! [String: Any]

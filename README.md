@@ -166,20 +166,19 @@ Tap the character: it gets slapped, recoils away from your finger, squints, and 
 star pops where you tapped. Keep tapping fast and it gets **angry**: annoyed at 2
 quick taps (a red "!"), angry at 4 (red face, steam, trembling), and at 6 it throws
 a **tantrum across the whole bar** for 5 seconds, then turns away ("hmph") and calms
-down. The buttons get shaken around for show and still work.
+down. The buttons get shaken around for show and still work. Every tantrum is a
+surprise, never the same one twice in a row:
 
-| Character | Tantrum |
-|---|---|
-| **Clawd** | Rockets fly across the bar and explode |
-| **Bao** | A bucket of water brings a tsunami that lifts the buttons |
-| **Zip** | Glitch storm and lightning, the buttons flicker |
-| **Mochi** | Runs across the bar and back, scratch marks everywhere |
-| **Benny** | A storm of feathers |
-| **Kiki** | "AAAAA!" with sound waves that blow the buttons |
-| **Pip** | Dive-bombs and pecks every button |
-| **Construction crew** | A wrecking ball swings across |
-| **Flo** | Blinding camera flashes |
-| **Mimi** | Her tongue grabs a button and pulls it in |
+- Rockets fly across the bar and explode
+- A bucket of water brings a tsunami that lifts the buttons
+- Glitch storm and lightning, the buttons flicker
+- A run across the bar and back, scratch marks everywhere
+- A storm of feathers
+- "AAAAA!" with sound waves that blow the buttons
+- Dive-bombs that peck every button
+- A wrecking ball swings across
+- Blinding camera flashes
+- A tongue grabs a button and pulls it in
 
 When calm, the crew hops, dances and stretches every few seconds. Hold for 0.6 s
 to start a focus session.

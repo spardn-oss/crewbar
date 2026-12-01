@@ -6,6 +6,11 @@ import AppKit
 final class TantrumView: NSView {
     enum Kind: CaseIterable { case rockets, tsunami, glitch, scratch, feathers, scream, dive, wreck, flash, tongue }
 
+    /// Any tantrum but the last one, so taps keep surprising you (rockets, then a tsunami, then…).
+    static func random(after last: Kind?) -> Kind {
+        Kind.allCases.filter { $0 != last }.randomElement() ?? .rockets
+    }
+
     static func kind(for m: ClawdView.Mood) -> Kind {
         switch m {
         case .focus, .focusBreak, .calling: return .tsunami

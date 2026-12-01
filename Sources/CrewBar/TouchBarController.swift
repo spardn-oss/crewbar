@@ -79,6 +79,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
     /// New-message messengers fly over whichever bar is up (the main row, or the desktop town).
     let messenger = MessengerView()
     private var focusRunning = false
+    private var lastTantrum: TantrumView.Kind?
     static let rowWidth: CGFloat = 450
     private let statusLabel = NSTextField(labelWithString: "")
     private let messageLabel = NSTextField(labelWithString: "")
@@ -154,7 +155,12 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         buildRows()
         usageTracker.onUpdate = { [weak self] in self?.refreshStatus() }
         clawd.onLongPress = { [weak self] in self?.onToggleFocus?() }
-        clawd.onTantrum = { [weak self] mood in self?.tantrum.start(TantrumView.kind(for: mood)) }
+        clawd.onTantrum = { [weak self] _ in
+            guard let self = self else { return }
+            let k = TantrumView.random(after: self.lastTantrum)   // a different one every time
+            self.lastTantrum = k
+            self.tantrum.start(k)
+        }
         messenger.partner = { [weak self] in self.map { Self.castName($0.clawd.mood) } ?? "friend" }
         messenger.mayShow = { [weak self] in
             guard let self = self else { return false }
