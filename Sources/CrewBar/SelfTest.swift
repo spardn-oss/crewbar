@@ -92,9 +92,18 @@ enum SelfTest {
         let yt = AppPack.match(bundleID: "com.google.Chrome", title: "YouTube")!
         precondition(yt.buttons.first?.action == .keys("j"), "YouTube seeks 10 s with j")
 
+        // Meetings: heads-up at 10 and 1 min; the join link is found in notes.
+        let m0 = Date()
+        precondition(Meetings.stage(start: m0.addingTimeInterval(300), now: m0) == 10 && Meetings.stage(start: m0.addingTimeInterval(30), now: m0) == 1)
+        precondition(Meetings.stage(start: m0.addingTimeInterval(900), now: m0) == nil && Meetings.stage(start: m0.addingTimeInterval(-120), now: m0) == nil)
+        precondition(Meetings.link(url: nil, text: "Join: <https://teams.microsoft.com/l/meetup-join/abc> ok")?.host == "teams.microsoft.com")
+        precondition(Meetings.link(url: nil, text: "Room 4") == nil)
+        precondition(Meetings.link(url: URL(string: "https://evilzoom.us/x"), text: "") == nil && Meetings.link(url: URL(string: "file:///etc/x"), text: "") == nil)
+        precondition(Meetings.link(url: nil, text: "https://us02web.zoom.us/j/1")?.host == "us02web.zoom.us")
+        precondition(AppPack.excel.page2?.count == 13 && AppPack.excel.buttons.first?.action == .flip)
         // Every built-in shortcut parses; junk doesn't.
         let packs = [AppPack.excel, AppPack.outlook, AppPack.whatsapp, AppPack.teams, AppPack.settings, AppPack.instagram, AppPack.sheets, AppPack.gmail, AppPack.auto(name: "x", browser: true, logo: nil), AppPack.auto(name: "x", browser: false, logo: nil), netflix, yt, AppPack.video(name: "VLC", native: true)]
-        for pack in packs { for b in pack.buttons { if case .keys(let k) = b.action {
+        for pack in packs { for b in pack.buttons + (pack.page2 ?? []) { if case .keys(let k) = b.action {
             precondition(KeySender.parse(k) != nil, "unparsed shortcut \(k) in \(pack.name)")
         } } }
         precondition(KeySender.parse("cmd+shift+t").map { $0.0 == 17 && $0.1.contains(.maskCommand) && $0.1.contains(.maskShift) } == true)

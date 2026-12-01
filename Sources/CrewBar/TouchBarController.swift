@@ -120,6 +120,8 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
     /// Skill chips type into the front app, so they only show when that's Claude.
     private var skillsAllowed = true
     private var shownPackName: String?
+    private var shownPackBase: String?
+    private var packFlipped = false
     private var shownAlert: String?
     private var focusShownRunning = false
     private var clock: Timer?
@@ -156,7 +158,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         messenger.partner = { [weak self] in self.map { Self.castName($0.clawd.mood) } ?? "friend" }
         messenger.mayShow = { [weak self] in
             guard let self = self else { return false }
-            if Date().timeIntervalSince(AppDelegate.lastKeyAt) < 3 || self.focusRunning { return false }   // you're typing / focusing
+            if Date().timeIntervalSince(AppDelegate.lastKeyAt) < 3 || self.focusRunning || self.quiet { return false }   // typing / focusing / Quiet
             if case .claude(let c)? = self.content, c.permission != nil || c.question != nil { return false } // never over a prompt
             return true
         }
@@ -172,6 +174,13 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
     func show(_ new: Content, trayItem: NSTouchBarItem.Identifier? = nil) {
         let oldRow = content.map(row(for:))
         let wasAsking = { if case .claude(let c)? = content { return c.permission != nil }; return false }()
+        let homeNow: Bool = { if case .everyday(let e) = new { return e.pack == nil }; return false }()
+        let packNow: Bool = { if case .everyday(let e) = new { return e.pack != nil }; return false }()
+        if !homeNow { showingQuick = false; quickTimer?.invalidate() }   // the Quick page belongs to the home bar
+        if !packNow {   // leaving an app: it starts on its first page next time
+            if packFlipped { packFlipped = false; shownPackName = nil }
+            shownPackBase = nil
+        }
         content = new
 
         switch new {
@@ -292,13 +301,13 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
             if s.note != nil { return askRow }
             if showingLog { return logRow }
             return Self.busyMoods.contains(s.look.mood) || s.work.running != nil ? workRow : idleRow
-        case .everyday(let e): return showingUsage ? usageRow : e.pack != nil ? packRow : homeRow
+        case .everyday(let e): return showingUsage ? usageRow : showingQuick ? quickRow : e.pack != nil ? packRow : homeRow
         case .town: return homeRow   // not shown: the town bar has no row slot
         }
     }
 
     private func setVisible(_ show: NSStackView, from hide: NSStackView?) {
-        let all = [idleRow, permissionRow, packRow, homeRow, workRow, logRow, askRow, questionRow, usageRow]
+        let all = [idleRow, permissionRow, packRow, homeRow, workRow, logRow, askRow, questionRow, usageRow, quickRow]
         guard let hide = hide else {
             for r in all { r.isHidden = r !== show; r.alphaValue = r === show ? 1 : 0 }
             return
@@ -442,7 +451,8 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         terminalButton.onTap = { [weak self] in self?.onOpenTerminal?() }
         // Home bar: your live usage page, one tap away (no login or setup needed).
         getLimitsButton.onTap = { [weak self] in self?.onGetLimits?() }   // shown only while not set up
-        for v in [homeFiveHour, homeWeekly, homeStatus, spacer(), getLimitsButton, focusButton, terminalButton] {
+        setUpQuickRow()
+        for v in [homeFiveHour, homeWeekly, homeStatus, spacer(), getLimitsButton, quickButton, focusButton, terminalButton] {
             homeRow.addArrangedSubview(v)
         }
 
@@ -481,26 +491,33 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         }
         idleRow.insertArrangedSubview(usageButton, at: idleRow.arrangedSubviews.firstIndex(where: { $0 is CrewButton && $0 !== idleBack }) ?? idleRow.arrangedSubviews.count)
 
-        for r in [idleRow, permissionRow, packRow, homeRow, workRow, logRow, askRow, questionRow, usageRow] { r.orientation = .horizontal; r.spacing = 6 }
+        for r in [idleRow, permissionRow, packRow, homeRow, workRow, logRow, askRow, questionRow, usageRow, quickRow] { r.orientation = .horizontal; r.spacing = 6 }
     }
 
     /// Rebuilds the pack's buttons only when the pack changes (Excel → Netflix),
     /// so repeated refreshes don't flicker.
     private func fillPackRow(_ pack: AppPack, alert: String?) {
-        if shownPackName != pack.name {
-            shownPackName = pack.name
+        if shownPackBase != pack.name { packFlipped = false }   // a new app starts on its first page
+        shownPackBase = pack.name
+        let key = pack.name + (packFlipped ? "·2" : "")
+        if shownPackName != key {
+            shownPackName = key
             for v in packRow.arrangedSubviews { packRow.removeArrangedSubview(v); v.removeFromSuperview() }
             packName.stringValue = pack.name
             packRow.addArrangedSubview(packName)
             packRow.addArrangedSubview(spacer())
-            packButtons = pack.buttons.map { spec in
-                let b = CrewButton(title: spec.title, symbol: spec.symbol,
+            packButtons = (packFlipped ? pack.page2 ?? pack.buttons : pack.buttons).map { spec in
+                let b = CrewButton(title: spec.title, symbol: spec.symbol.isEmpty ? nil : spec.symbol,
                                     tint: spec.tint.flatMap { NSColor(hex: $0) }, style: .chip, tight: true)
-                b.onTap = {
+                b.onTap = { [weak self] in
                     switch spec.action {
                     case .keys(let combo): KeySender.press(combo)
                     case .media(let key): KeySender.media(key)
                     case .open(let url): if let u = URL(string: url) { NSWorkspace.shared.open(u) }
+                    case .flip:
+                        guard let self = self else { return }
+                        self.packFlipped.toggle()
+                        self.fillPackRow(pack, alert: self.shownAlert)
                     }
                 }
                 packRow.addArrangedSubview(b)
@@ -593,11 +610,69 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         }
     }
 
+    // MARK: - Quick page (home bar): Quiet, Dark, Lock, Screen off
+
+    private let quickRow = NSStackView()
+    private let quickButton = CrewButton(title: "", symbol: "switch.2", style: .chip, tight: true)
+    private let quietButton = CrewButton(title: "Quiet", symbol: "bell.slash", style: .chip, tight: true)
+    private var showingQuick = false
+    private var quickTimer: Timer?
+    /// Quiet: no messengers on the bar until it's tapped off again.
+    private(set) var quiet = false
+
+    private func setUpQuickRow() {
+        quickButton.onTap = { [weak self] in self?.toggleQuick() }
+        let back = CrewButton(title: "", symbol: "chevron.left", style: .chip, tight: true)
+        back.onTap = { [weak self] in self?.toggleQuick() }
+        quietButton.onTap = { [weak self] in
+            guard let self = self else { return }
+            self.quiet.toggle(); self.quietButton.glowing = self.quiet; self.keepQuickOpen()
+        }
+        let dark = CrewButton(title: "Dark", symbol: "moon", style: .chip, tight: true)
+        dark.onTap = { [weak self] in
+            // macOS asks once to let CrewBar control System Events; off the main thread so that prompt can't freeze the bar.
+            DispatchQueue.global(qos: .userInitiated).async {
+                var err: NSDictionary?
+                NSAppleScript(source: "tell application \"System Events\" to tell appearance preferences to set dark mode to not dark mode")?.executeAndReturnError(&err)
+                if let err = err { NSLog("CrewBar: Dark failed (Automation for System Events off?): \(err)") }
+            }
+            self?.keepQuickOpen()
+        }
+        let lock = CrewButton(title: "Hold: lock", symbol: "lock", style: .chip, tight: true)
+        lock.holdDuration = 0.5   // a held press, so a brush of the bar never locks the Mac
+        lock.onTap = { [weak self] in self?.toggleQuick(); KeySender.press("ctrl+cmd+q") }
+        let screen = CrewButton(title: "Screen off", symbol: "display", style: .chip, tight: true)
+        screen.onTap = { [weak self] in
+            self?.toggleQuick()
+            let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/pmset"); p.arguments = ["displaysleepnow"]
+            try? p.run()
+        }
+        for v in [back, quietButton, dark, lock, screen, spacer()] as [NSView] { quickRow.addArrangedSubview(v) }
+    }
+
+    /// Tap the switch chip on the home bar: the Quick page for 10 s (each tap there restarts the clock).
+    private func toggleQuick() {
+        let wasShown = content.map { row(for: $0) === quickRow } ?? false
+        showingQuick.toggle()
+        if showingQuick { keepQuickOpen() } else { quickTimer?.invalidate() }
+        guard let c = content else { return }
+        if showingQuick { if row(for: c) === quickRow { setVisible(quickRow, from: currentPlainRow(c)) } }
+        else if wasShown { setVisible(row(for: c), from: quickRow) }
+    }
+
+    private func keepQuickOpen() {
+        quickTimer?.invalidate()
+        quickTimer = Timer.scheduledTimer(withTimeInterval: 10, repeats: false) { [weak self] _ in
+            guard let self = self, self.showingQuick else { return }
+            self.toggleQuick()
+        }
+    }
+
     /// The row the bar would show without the Usage view.
     private func currentPlainRow(_ c: Content) -> NSStackView {
-        let was = showingUsage
-        showingUsage = false
-        defer { showingUsage = was }
+        let was = (showingUsage, showingQuick)
+        showingUsage = false; showingQuick = false
+        defer { (showingUsage, showingQuick) = was }
         return row(for: c)
     }
 
@@ -678,6 +753,18 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         ])
     }
 
+    private var swipeStep: CGFloat = 0
+    /// One volume / brightness step (the system's own 1/16) per 14 pt of swipe.
+    @objc private func swiped(_ g: NSPanGestureRecognizer) {
+        if g.state == .began { swipeStep = 0 }
+        let x = g.translation(in: g.view).x
+        while x - swipeStep >= 14 || swipeStep - x >= 14 {
+            let up = x > swipeStep
+            swipeStep += up ? 14 : -14
+            KeySender.media(g.numberOfTouchesRequired == 2 ? (up ? .volumeUp : .volumeDown) : (up ? .brightnessUp : .brightnessDown))
+        }
+    }
+
     /// The character on the bar now, by name, for the messenger's hello.
     static func castName(_ m: ClawdView.Mood) -> String {
         switch m {
@@ -724,7 +811,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         case .main:
             // All rows share one slot and cross-fade.
             let host = NSView()
-            for row in [idleRow, permissionRow, packRow, homeRow, workRow, logRow, askRow, questionRow, usageRow] {
+            for row in [idleRow, permissionRow, packRow, homeRow, workRow, logRow, askRow, questionRow, usageRow, quickRow] {
                 row.translatesAutoresizingMaskIntoConstraints = false
                 host.addSubview(row)
                 NSLayoutConstraint.activate([
@@ -743,6 +830,13 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
                 tantrum.topAnchor.constraint(equalTo: host.topAnchor),
                 tantrum.bottomAnchor.constraint(equalTo: host.bottomAnchor),
             ])
+            // Swipe with 2 fingers for volume, 3 for brightness, anywhere on the row.
+            for n in [2, 3] {
+                let pan = NSPanGestureRecognizer(target: self, action: #selector(swiped(_:)))
+                pan.allowedTouchTypes = [.direct]
+                pan.numberOfTouchesRequired = n
+                host.addGestureRecognizer(pan)
+            }
             // A zero frame would otherwise become 0×0 constraints and clip every row.
             host.translatesAutoresizingMaskIntoConstraints = false
             NSLayoutConstraint.activate([

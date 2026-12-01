@@ -78,7 +78,8 @@ enum KeySender {
             "0": 29, "]": 30, "o": 31, "u": 32, "[": 33, "i": 34, "p": 35, "l": 37, "j": 38,
             "'": 39, "k": 40, ";": 41, "\\": 42, ",": 43, "/": 44, "n": 45, "m": 46, ".": 47,
             "tab": 48, "space": 49, "`": 50, "delete": 51, "esc": 53, "return": 36,
-            "f3": 99, "pageup": 116, "pagedown": 121, "left": 123, "right": 124, "down": 125, "up": 126,
+            "f1": 122, "f2": 120, "f3": 99, "f4": 118, "f5": 96, "f6": 97, "f7": 98, "f8": 100,
+            "f9": 101, "f10": 109, "f11": 103, "f12": 111, "pageup": 116, "pagedown": 121, "left": 123, "right": 124, "down": 125, "up": 126,
         ]
         m["enter"] = 36
         return m
@@ -87,7 +88,7 @@ enum KeySender {
     // MARK: - Media keys
 
     enum MediaKey: Int32 {
-        case volumeUp = 0, volumeDown = 1, mute = 7, playPause = 16, next = 17, previous = 18
+        case volumeUp = 0, volumeDown = 1, brightnessUp = 2, brightnessDown = 3, mute = 7, playPause = 16, next = 17, previous = 18
     }
 
     /// Presses a hardware media key. macOS routes it to whatever is playing

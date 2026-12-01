@@ -14,6 +14,7 @@ struct AppPack: Equatable {
         case keys(String)                 // e.g. "cmd+shift+t"
         case media(KeySender.MediaKey)    // play/pause, volume
         case open(String)                 // a URL, e.g. a System Settings pane
+        case flip                         // swap to the pack's other page (Excel: fn → F1–F12)
     }
 
     struct Button: Equatable {
@@ -28,6 +29,7 @@ struct AppPack: Equatable {
     var mood: ClawdView.Mood
     var buttons: [Button]
     var logo: NSImage? = nil   // the automatic pack: the app's or site's own logo
+    var page2: [Button]? = nil // a second page of buttons, shown by a .flip button
 
     static let browsers: Set<String> = [
         "com.google.Chrome", "com.apple.Safari", "com.microsoft.edgemac", "com.brave.Browser",
@@ -101,6 +103,7 @@ struct AppPack: Equatable {
     }
 
     static let excel = AppPack(kind: .excel, name: "Excel", mood: .spreadsheet, buttons: [
+        Button(title: "fn", symbol: "", action: .flip),
         Button(title: "Sum", symbol: "sum", action: .keys("cmd+shift+t"), tint: "#97c459"),
         Button(title: "Filter", symbol: "line.3.horizontal.decrease", action: .keys("cmd+shift+f")),
         Button(title: "", symbol: "arrow.down.to.line", action: .keys("cmd+d")),
@@ -108,7 +111,12 @@ struct AppPack: Equatable {
         Button(title: "₹ $", symbol: "banknote", action: .keys("ctrl+shift+4")),
         Button(title: "", symbol: "percent", action: .keys("ctrl+shift+5")),
         Button(title: "", symbol: "function", action: .keys("shift+f3")),
-    ])
+    ], page2: fKeys)
+
+    /// fn, then F1–F12. F2 (edit the cell) and F4 (lock $A$1) are the ones Excel people reach for.
+    static let fKeys: [Button] = [Button(title: "fn", symbol: "", action: .flip, tint: "#0a84ff")] + (1...12).map { (n: Int) -> Button in
+        Button(title: "F\(n)", symbol: "", action: .keys("f\(n)"), tint: n == 2 || n == 4 ? "#97c459" : nil)
+    }
 
     static let outlook = AppPack(kind: .outlook, name: "Outlook", mood: .mailing, buttons: [
         Button(title: "New", symbol: "square.and.pencil", action: .keys("cmd+n"), tint: "#7fc8f0"),

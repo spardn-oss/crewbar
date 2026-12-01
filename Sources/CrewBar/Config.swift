@@ -96,6 +96,8 @@ struct Config: Decodable {
     /// Messengers: when an app's Dock badge goes up (WhatsApp, Mail, Teams…), a character
     /// brings the news over the bar. Only the app and count are read, never messages. Off by default.
     var messengers: Bool = false
+    /// Pip brings your next Calendar meeting 10 min and 1 min before, with its join link. Asks for Calendar access.
+    var meetings: Bool = false
 
     var enabledPacks: Set<AppPack.Kind> { Set(packs.compactMap(AppPack.Kind.init(rawValue:))) }
 
@@ -120,7 +122,7 @@ struct Config: Decodable {
 
     // Let people omit keys they don't care about in config.json.
     private enum CodingKeys: String, CodingKey {
-        case skills, terminalBundleIDs, showUsage, staleMinutes, sleepMinutes, packs, everyday, controlStrip, claudeEverywhere, notify, notifyAfterSeconds, liveUsage, minimal, messengers
+        case skills, terminalBundleIDs, showUsage, staleMinutes, sleepMinutes, packs, everyday, controlStrip, claudeEverywhere, notify, notifyAfterSeconds, liveUsage, minimal, messengers, meetings
     }
 
     init() {}
@@ -142,5 +144,6 @@ struct Config: Decodable {
         liveUsage = try c.decodeIfPresent(Bool.self, forKey: .liveUsage) ?? defaults.liveUsage
         minimal = try c.decodeIfPresent(Bool.self, forKey: .minimal) ?? defaults.minimal
         messengers = try c.decodeIfPresent(Bool.self, forKey: .messengers) ?? defaults.messengers
+        meetings = try c.decodeIfPresent(Bool.self, forKey: .meetings) ?? defaults.meetings
     }
 }

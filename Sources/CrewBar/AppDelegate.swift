@@ -45,6 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static var lastKeyAt = Date.distantPast
     /// Messengers (config "messengers"): Dock badges going up bring a character with the news.
     private let dockBadges = DockBadges()
+    private let meetings = Meetings()
     private var homeOpen = false
     /// You asked to see Claude over the current app's own bar (reset on app switch).
     private var claudeOverApp = false
@@ -80,12 +81,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 guard r.bundleID != self?.frontBundleID else { return }    // you're already in that app
                 self?.touchBarController.messenger.deliver(.init(bundleID: r.bundleID, name: r.name, added: r.added, dot: r.dot))
             }
-            touchBarController.messenger.onOpen = { id in
-                if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
+            dockBadges.start()
+        }
+        if config.messengers || config.meetings {
+            touchBarController.messenger.onOpen = { n in
+                if let link = n.link { NSWorkspace.shared.open(link); return }
+                if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: n.bundleID) {
                     NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
                 }
             }
-            dockBadges.start()
+        }
+        if config.meetings {
+            meetings.onSoon = { [weak self] n in self?.touchBarController.messenger.deliver(n) }
+            meetings.start()
         }
         // For recording demos: CREWBAR_MESSENGER_DEMO=1 brings a WhatsApp messenger every 20 s.
         if ProcessInfo.processInfo.environment["CREWBAR_MESSENGER_DEMO"] != nil {

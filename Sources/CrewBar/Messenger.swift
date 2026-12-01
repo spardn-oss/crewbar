@@ -86,12 +86,17 @@ final class DockBadges {
 /// there like a friend, takes over the bar (the app's own icon, the count, Open / Later), then
 /// waves and goes. One at a time; more news for the same app joins the card already showing.
 final class MessengerView: NSView {
-    struct News { var bundleID: String; var name: String; var added: Int; var dot: Bool }
+    struct News {
+        var bundleID: String; var name: String; var added: Int; var dot: Bool
+        var big: String? = nil    // shown instead of the count (a meeting: "4 min")
+        var line: String? = nil   // shown instead of "new messages"
+        var link: URL? = nil      // Open goes here instead of the app (a meeting's join link)
+    }
     /// Who's on the bar right now, to greet ("Clawd", "Hoot"…).
     var partner: () -> String = { "Clawd" }
     /// False while you're typing, a prompt is up, or a focus session runs: news waits.
     var mayShow: () -> Bool = { true }
-    var onOpen: ((String) -> Void)?
+    var onOpen: ((News) -> Void)?
 
     private var queue: [News] = []
     private var cur: (news: News, at: CFTimeInterval, end: CFTimeInterval?, opened: Bool, bump: CFTimeInterval)?
@@ -109,6 +114,7 @@ final class MessengerView: NSView {
 
     func deliver(_ n: News) {
         let now = CACurrentMediaTime()
+        if n.big != nil { queue.append(n); run(); return }   // a meeting is its own card, never merged into another
         if let c = cur, c.news.bundleID == n.bundleID, c.end == nil, q < endQ {   // joins the card on screen
             cur?.news.added += n.added; cur?.bump = now; return
         }
@@ -158,7 +164,7 @@ final class MessengerView: NSView {
 
     private func tapped(_ p: NSPoint) {
         guard taking, let c = cur else { return }
-        if openRect.contains(p) { cur?.opened = true; onOpen?(c.news.bundleID) }
+        if openRect.contains(p) { cur?.opened = true; onOpen?(c.news) }
         if openRect.contains(p) || laterRect.contains(p) { cur?.end = CACurrentMediaTime() }
     }
 
@@ -175,7 +181,7 @@ final class MessengerView: NSView {
         case "com.microsoft.teams2", "com.microsoft.teams": return .bao
         case "com.apple.MobileSMS": return .mochi
         case "ru.keepcoder.Telegram", "org.telegram.desktop": return .plane
-        case "com.apple.iCal": return .hoot
+        case "com.apple.iCal": return .pip   // Pip brings your next meeting
         case "com.hnc.Discord": return .bolt
         default: return .mimi
         }
@@ -218,9 +224,11 @@ final class MessengerView: NSView {
 
     private func fill(_ r: NSRect, _ c: NSColor) { c.setFill(); r.fill() }
 
-    private func text(_ s: String, _ x: CGFloat, _ y: CGFloat, _ size: CGFloat, _ c: NSColor, bold: Bool = false) {
-        NSAttributedString(string: s, attributes: [.font: NSFont.systemFont(ofSize: size, weight: bold ? .bold : .medium), .foregroundColor: c])
-            .draw(at: NSPoint(x: x, y: y))
+    @discardableResult
+    private func text(_ s: String, _ x: CGFloat, _ y: CGFloat, _ size: CGFloat, _ c: NSColor, bold: Bool = false) -> CGFloat {
+        let a = NSAttributedString(string: s, attributes: [.font: NSFont.systemFont(ofSize: size, weight: bold ? .bold : .medium), .foregroundColor: c])
+        a.draw(at: NSPoint(x: x, y: y))
+        return a.size().width
     }
 
     private func bubble(_ s: String, x: CGFloat) {
@@ -280,11 +288,11 @@ final class MessengerView: NSView {
         img.draw(in: NSRect(x: lx + 11 - s / 2, y: 15 - s / 2, width: s, height: s), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
         let shown = n.dot ? 0 : (minimal ? n.added : min(n.added, Int(max(0, q - 3.6) * 4) + (q > 3.6 ? 1 : 0)))
         let bump = CACurrentMediaTime() - c.bump < 0.4 ? -sin(CGFloat(CACurrentMediaTime() - c.bump) / 0.4 * .pi) * 3 : 0
-        if n.dot { text("•", lx + 26, 2 + bump, 18, .white, bold: true) }
-        else { text("\(shown)", lx + 26, 3 + bump, 18, .white, bold: true) }
-        let nx = lx + (n.dot ? 40 : 30 + CGFloat(String(shown).count) * 11)
+        let big = n.big ?? (n.dot ? "•" : "\(shown)")
+        let bw = text(big, lx + 26, (n.dot && n.big == nil ? 2 : 3) + bump, n.big == nil ? 18 : 14, .white, bold: true)
+        let nx = lx + 30 + bw
         text(n.name, nx, 3, 9.5, .white, bold: true)
-        text(n.dot ? "new activity" : n.added == 1 ? "new message" : "new messages", nx, 15, 8, NSColor(white: 1, alpha: 0.75))
+        text(n.line ?? (n.dot ? "new activity" : n.added == 1 ? "new message" : "new messages"), nx, 15, 8, NSColor(white: 1, alpha: 0.75))
         let glow = 0.5 + 0.5 * sin(t * 5)
         NSGraphicsContext.saveGraphicsState()
         let sh = NSShadow(); sh.shadowColor = col; sh.shadowBlurRadius = minimal ? 0 : 6 * glow; sh.set()
