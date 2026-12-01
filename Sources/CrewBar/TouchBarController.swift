@@ -80,6 +80,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
     let messenger = MessengerView()
     private var focusRunning = false
     private var lastTantrum: TantrumView.Kind?
+    private weak var mainHost: NSView?
     static let rowWidth: CGFloat = 450
     private let statusLabel = NSTextField(labelWithString: "")
     private let messageLabel = NSTextField(labelWithString: "")
@@ -257,6 +258,8 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
 
         let newRow = row(for: new)
         let isTown: Bool = { if case .town = new { return true }; return false }()
+        // The messenger lives in one view at a time: follow the bar that's on screen.
+        if let host = isTown ? town : mainHost, messenger.superview !== host { pin(messenger, in: host) }
         if presentedBar == nil || trayItem != self.trayItem || isTown != presentedTown {
             tearDown()
             setVisible(newRow, from: nil)
@@ -830,6 +833,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
             tantrum.translatesAutoresizingMaskIntoConstraints = false
             host.addSubview(tantrum)
             pin(messenger, in: host)
+            mainHost = host
             NSLayoutConstraint.activate([
                 tantrum.leadingAnchor.constraint(equalTo: host.leadingAnchor),
                 tantrum.trailingAnchor.constraint(equalTo: host.trailingAnchor),
