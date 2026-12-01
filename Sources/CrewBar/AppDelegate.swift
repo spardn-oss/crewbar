@@ -386,11 +386,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let needsAnswer = s0.map { $0.permission != nil || $0.question != nil } ?? false
         let finishedAway = justDone && !inTerminal   // full bar, so the whole session name fits
         let packHere = AppPack.match(bundleID: frontBundleID, title: browserTitle, host: siteHost, enabled: config.enabledPacks) ?? autoPack(inTerminal: inTerminal)
-        // The full Claude bar: in Terminal / the Claude app while it works; anywhere when
+        // The full Claude bar: in Terminal and the Claude app (idle too); anywhere when
         // Claude needs you or just finished; or when you asked for it (tap the strip Clawd).
         // Otherwise other apps keep their own Touch Bar, and the strip Clawd shows Claude.
         let inClaudeDesktop = frontBundleID == Self.claudeDesktop
-        let fullClaudeBar = inTerminal || (inClaudeDesktop && active)
+        // The Claude app's own Touch Bar is only an emoji button: keep Claude's bar there, idle or not.
+        let fullClaudeBar = inTerminal || inClaudeDesktop
             || (config.claudeEverywhere && active && (needsAnswer || finishedAway))
             || (claudeOverApp && sessions.shown != nil)
         if let shown = sessions.shown, var look = claudeLook, fullClaudeBar {
