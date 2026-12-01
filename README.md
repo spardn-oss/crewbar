@@ -110,9 +110,11 @@ work the aura turns **gold and spiky, with lightning**.
   Clawd sweats above 90% and naps at the 5-hour limit. The last numbers are
   remembered across restarts, with how old they are ("updated 12m ago"); after
   an hour the meters fade.
-- **Usage button:** tap **Usage** on the Claude bar to see both limits with their
-  reset times and age; **Live** opens your official usage page
-  (claude.ai/settings/usage) with up-to-the-minute numbers.
+- **Usage button:** tap **Usage** (or the 5h meter) on the Claude bar to see both
+  limits with their reset times and age; tap a meter again to go back. **Live**
+  opens your official usage page (claude.ai/settings/usage) with up-to-the-minute numbers.
+- **Copy Touch Bar picture:** in CrewBar's menu bar menu, puts the bar as it looks
+  right now on your clipboard, ready to paste.
 - **Live limits (opt-in, unofficial):** with `"liveUsage": true` (or the
   `CREWBAR_LIVE_USAGE=1` install), CrewBar also asks the endpoint Claude Code's
   `/usage` uses, signed in with your existing Claude Code login. It reads that
