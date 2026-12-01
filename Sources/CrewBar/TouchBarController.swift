@@ -461,6 +461,8 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         usageAge.textColor = .secondaryLabelColor
         usageBack.onTap = { [weak self] in self?.toggleUsage() }
         usageButton.onTap = { [weak self] in self?.toggleUsage() }
+        // Tap the 5h meter on Claude's bar for the Usage view; tap a meter there to come back.
+        for m in [workFiveHour, fiveHourMeter, usageFiveHour, usageWeekly] { m.onTap = { [weak self] in self?.toggleUsage() } }
         usageLive.onTap = { NSWorkspace.shared.open(Self.usagePage) }
         usageTerminal.onTap = { [weak self] in self?.onGetLimits?() }
         for v in [usageBack, usageFiveHour, usageWeekly, usageAge, usageUnknown, spacer(), usageLive, usageTerminal] as [NSView] {

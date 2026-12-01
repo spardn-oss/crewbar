@@ -87,11 +87,14 @@ final class LimitMeterView: NSView {
     private let title: String
     private let wide: Bool
     private var limit: PlanLimits.Window?
+    /// Tap the meter (e.g. the 5h meter on Claude's bar opens the Usage view, and back).
+    var onTap: (() -> Void)?
 
     init(title: String, wide: Bool, width: CGFloat? = nil) {
         self.title = title
         self.wide = wide
         super.init(frame: .zero)
+        allowedTouchTypes = [.direct]
         translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
             widthAnchor.constraint(equalToConstant: width ?? (wide ? 150 : 92)),
@@ -102,6 +105,8 @@ final class LimitMeterView: NSView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     override var isFlipped: Bool { true }
+    override func touchesEnded(with event: NSEvent) { onTap?() }
+    override func mouseUp(with event: NSEvent) { onTap?() }
 
     func update(_ w: PlanLimits.Window?, stale: Bool = false) {
         limit = w
