@@ -29,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The page in front (Chromium browsers) and its cached favicon, for the automatic pack.
     private var siteHost: String?
     private var siteLogo: NSImage?
+    private var siteLogos: [String: NSImage] = [:]   // per host; one Chrome profile visits few hundred sites at most
     private var lastTerminal: NSRunningApplication?
     /// The last app Claude was used in (a terminal or the Claude desktop app): where "Go to Claude" goes.
     private var lastClaudeApp: NSRunningApplication?
@@ -194,11 +195,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let pid = app.processIdentifier
         DispatchQueue.global(qos: .utility).async { [weak self] in
             let host = Logo.browserHost(pid: pid)
-            let img = host.flatMap { Logo.favicon(bundleID: id, host: $0) }   // only shown by the automatic pack
             DispatchQueue.main.async {
                 guard let self = self, self.frontBundleID == id, host != self.siteHost else { return }
-                self.siteHost = host; self.siteLogo = img
-                self.refresh()
+                self.siteHost = host
+                // Each site's logo is read from the browser's file once, then kept (a few KB each).
+                guard let host = host, self.config.enabledPacks.contains(.auto) else { self.siteLogo = nil; self.refresh(); return }
+                if let hit = self.siteLogos[host] { self.siteLogo = hit; self.refresh(); return }
+                DispatchQueue.global(qos: .utility).async {
+                    let img = Logo.favicon(bundleID: id, host: host)
+                    DispatchQueue.main.async {
+                        if let img = img { self.siteLogos[host] = img }
+                        guard self.siteHost == host else { return }
+                        self.siteLogo = img; self.refresh()
+                    }
+                }
             }
         }
     }

@@ -58,14 +58,29 @@ final class UsageTracker {
             var c = self.counts[url] ?? Counts()
             guard let handle = try? FileHandle(forReadingFrom: url) else { return }
             defer { try? handle.close() }
-            handle.seek(toFileOffset: c.offset)
-            let data = handle.readDataToEndOfFile()
-            // Only take complete lines; a line still being written is read next time.
-            guard let lastNewline = data.lastIndex(of: UInt8(ascii: "\n")) else { return }
-            c.offset += UInt64(lastNewline - data.startIndex + 1)
-            let changed = Self.ingest(data[data.startIndex...lastNewline], into: &c)
+            // In 8 MB pieces: transcripts reach hundreds of MB, and one read would hold it all in memory.
+            let first = c.offset == 0
+            var changed = false
+            var more = true
+            while more {
+                // Each piece is freed before the next one; without the pool they all pile up until the end.
+                autoreleasepool {
+                    handle.seek(toFileOffset: c.offset)
+                    let data = handle.readData(ofLength: Self.chunk)
+                    // Only complete lines; a line still being written is read next time.
+                    guard let lastNewline = data.lastIndex(of: UInt8(ascii: "\n")) else {
+                        // A full piece with no line end is one giant line (an image or a file dump),
+                        // which never carries usage: step over it.
+                        if data.count == Self.chunk { c.offset += UInt64(data.count) } else { more = false }
+                        return
+                    }
+                    c.offset += UInt64(lastNewline - data.startIndex + 1)
+                    if Self.ingest(data[data.startIndex...lastNewline], into: &c) { changed = true }
+                    more = data.count == Self.chunk
+                }
+            }
             self.counts[url] = c
-            guard changed || c.offset == UInt64(lastNewline - data.startIndex + 1) else { return }
+            guard changed || first else { return }
             let (ctx, out) = (c.context, c.output)
             DispatchQueue.main.async {
                 guard self.transcriptURL == url else { return }
@@ -76,6 +91,7 @@ final class UsageTracker {
         }
     }
 
+    static let chunk = 8 << 20
     private static let usageKey = Data("\"usage\"".utf8)
 
     /// Adds complete JSONL lines; returns whether any usage changed.

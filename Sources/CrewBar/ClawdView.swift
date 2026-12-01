@@ -17,7 +17,7 @@ import AppKit
 ///   lowBattery / charging / hot   Bolt the robot (chest meter, steam, fan)
 ///   focus / focusBreak            Bao the panda (tomato timer, chai)
 ///
-/// Tap it to play: `slap(at:)` (recoil, combo, best). `compact` is the small Control Strip size.
+/// Tap it to play: `slap(at:)` (recoil, combo; quick taps make it angry). `compact` is the small Control Strip size.
 /// `workingHard` adds sweat, >< eyes and double speed on top of any mood.
 ///
 /// While Claude works, Clawd powers up anime-style (original effects): a flame
@@ -206,7 +206,6 @@ final class ClawdView: NSView {
     private let paper = NSColor(white: 0.91, alpha: 1)
     private let gold = NSColor(srgbRed: 1, green: 0.82, blue: 0.4, alpha: 1)
     private let sky = NSColor(srgbRed: 0.49, green: 0.77, blue: 1, alpha: 1)
-    private let pink = NSColor(srgbRed: 0.93, green: 0.58, blue: 0.69, alpha: 1)
     private let red = NSColor(srgbRed: 0.89, green: 0.29, blue: 0.29, alpha: 1)
     private let leaf = NSColor(srgbRed: 0.39, green: 0.6, blue: 0.13, alpha: 1)
     private let px: CGFloat = 2
@@ -218,7 +217,7 @@ final class ClawdView: NSView {
         var color: NSColor
         var kind: Kind = .dot
         var text: String? = nil
-        enum Kind { case dot, heart, star, text }
+        enum Kind { case dot, star, text }
     }
     private var particles: [Particle] = []
     private var followers: [(x: CGFloat, left: Bool)] = []
@@ -278,7 +277,8 @@ final class ClawdView: NSView {
         timer?.invalidate(); timer = nil
         guard window != nil else { return }
         lastTick = CACurrentMediaTime()
-        let t = Timer(timeInterval: Self.minimal ? 0.5 : 1.0 / 30.0, repeats: true) { [weak self] _ in self?.tick() }
+        // The tiny Control Strip Clawd is always on screen: 15 fps is plenty there.
+        let t = Timer(timeInterval: Self.minimal ? 0.5 : compact ? 1.0 / 15.0 : 1.0 / 30.0, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(t, forMode: .common)
         timer = t
     }
@@ -518,7 +518,6 @@ final class ClawdView: NSView {
         for p in particles {
             let c = p.color.withAlphaComponent(min(1, p.life / p.maxLife * 1.6))
             switch p.kind {
-            case .heart: drawHeart(at: NSPoint(x: p.x, y: p.y), color: c)
             case .star:
                 // Impact star: grows and fades where the finger landed.
                 let r = 2 + (1 - p.life / p.maxLife) * 5
@@ -758,15 +757,6 @@ final class ClawdView: NSView {
     }
 
     // MARK: Everyday props
-
-    private static let heartPx: [Px] = [(1, 0), (2, 0), (4, 0), (5, 0), (0, 1), (1, 1), (2, 1), (3, 1), (4, 1), (5, 1),
-        (6, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (5, 2), (6, 2), (1, 3), (2, 3), (3, 3), (4, 3), (5, 3),
-        (2, 4), (3, 4), (4, 4), (3, 5)]
-
-    private func drawHeart(at p: NSPoint, color: NSColor) {
-        color.setFill()
-        for h in Self.heartPx { NSRect(x: p.x + CGFloat(h.c), y: max(0, p.y) + CGFloat(h.r), width: 1, height: 1).fill() }
-    }
 
     /// Control Strip size: just a tiny badge for the moods that need attention.
     private func drawBadge(top: CGFloat) {
