@@ -66,6 +66,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         ClawdView.minimal = config.minimal
         setUpMenuBarItem()
+        // For recording demos: CREWBAR_TANTRUM_DEMO=1 plays every tantrum in turn, one every 6.5 s.
+        if ProcessInfo.processInfo.environment["CREWBAR_TANTRUM_DEMO"] != nil {
+            let moods: [ClawdView.Mood] = [.thinking, .focus, .hot, .watching, .spreadsheet, .chatting, .mailing, .building, .posing, .wearing]
+            var i = 0
+            Timer.scheduledTimer(withTimeInterval: 6.5, repeats: true) { [weak self] _ in
+                self?.touchBarController.clawd.onTantrum?(moods[i % moods.count]); i += 1
+            }
+        }
         log.info("launch: accessibility trusted = \(KeySender.ensureTrusted())")
 
         try? FileManager.default.createDirectory(at: Config.directory, withIntermediateDirectories: true)

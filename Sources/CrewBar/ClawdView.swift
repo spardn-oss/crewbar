@@ -89,7 +89,6 @@ final class ClawdView: NSView {
 
     /// Taps closer together than this keep the combo going.
     static let comboWindow: CFTimeInterval = 0.7
-    static let bestComboKey = "bestSlapCombo"
     private(set) var combo = 0
     private var lastSlap: CFTimeInterval = 0
     private var slapAt: CFTimeInterval = 0
@@ -100,10 +99,11 @@ final class ClawdView: NSView {
         sinceLast < comboWindow ? combo + 1 : 1
     }
 
-    /// A tap: the character recoils away from the finger, a star pops where it
-    /// landed, and the combo count floats up. Every 5 a heart, every 10 confetti.
+    /// A tap: the character recoils away from the finger, a star pops where it landed, the
+    /// combo count floats up, and quick taps make it angry: annoyed at 2, angry at 4, and at 6
+    /// it throws a tantrum across the whole bar (`onTantrum`), then sulks for a moment.
     func slap(at p: NSPoint) {
-        guard !Self.minimal else { return }
+        guard !Self.minimal, rage >= 0, rage < 3 else { return }   // no slapping mid-tantrum or while sulking
         let now = CACurrentMediaTime()
         combo = Self.nextCombo(combo, sinceLast: now - lastSlap)
         lastSlap = now
@@ -114,22 +114,63 @@ final class ClawdView: NSView {
         particles.append(Particle(x: x + spriteWidth / 2, y: baseTop - 3, vx: .random(in: -6...6), vy: -18,
                                   gravity: 0, life: 0.8, maxLife: 0.8, size: 1, color: .white, kind: .text,
                                   text: combo > 1 ? "×\(combo)" : "+1"))
-        if combo % 5 == 0 {
-            particles.append(Particle(x: x + spriteWidth * 0.7, y: baseTop - 2, vx: 6, vy: -16, gravity: 0,
-                                      life: 1.2, maxLife: 1.2, size: 1, color: pink, kind: .heart))
+        if Self.rageLevel(combo: combo) == 3 {
+            tantrumAt = now
+            combo = 0
+            onTantrum?(mood)
         }
-        if combo % 10 == 0 { confetti() }
-        let best = UserDefaults.standard.integer(forKey: Self.bestComboKey)
-        if combo > best {
-            UserDefaults.standard.set(combo, forKey: Self.bestComboKey)
-            if combo >= 5 && combo == best + 1 {
-                particles.append(Particle(x: x + spriteWidth + 4, y: baseTop + 2, vx: 0, vy: -10, gravity: 0,
-                                          life: 1.2, maxLife: 1.2, size: 1, color: gold, kind: .text, text: "best!"))
+    }
+
+    // MARK: Rage
+
+    static let tantrumLength: CFTimeInterval = 5
+    static let sulkLength: CFTimeInterval = 2.5
+    static func rageLevel(combo: Int) -> Int { combo >= 6 ? 3 : combo >= 4 ? 2 : combo >= 2 ? 1 : 0 }
+    /// The tantrum across the bar, for the character showing this mood.
+    var onTantrum: ((Mood) -> Void)?
+    private var tantrumAt: CFTimeInterval = -100
+    /// 0 calm, 1 annoyed, 2 angry, 3 tantrum, -1 sulking. Rage fades if you stop tapping.
+    var rage: Int {
+        let now = CACurrentMediaTime(), since = now - tantrumAt
+        if since < Self.tantrumLength { return 3 }
+        if since < Self.tantrumLength + Self.sulkLength { return -1 }
+        return now - lastSlap < 1.6 ? Self.rageLevel(combo: combo) : 0
+    }
+
+    /// Red tint, steam and a "!" while angry; "hmph" while sulking.
+    private func drawRage(_ r: Int, t: CGFloat) {
+        guard r != 0, !compact else { return }
+        let cx = x + spriteWidth / 2
+        if r >= 2 {
+            NSColor(srgbRed: 1, green: 0.15, blue: 0.1, alpha: r == 3 ? 0.45 : 0.3).set()
+            bounds.fill(using: .sourceAtop)    // tints only what's drawn: the character and its props
+            for k in 0..<3 {
+                let ph = (t * 2.5 + CGFloat(k) / 3).truncatingRemainder(dividingBy: 1)
+                NSColor(white: 0.9, alpha: 0.85 * (1 - ph)).setFill()
+                NSBezierPath(ovalIn: NSRect(x: cx - 8 + CGFloat(k) * 7, y: baseTop - 2 - ph * 6, width: 3 + ph * 2, height: 2 + ph)).fill()
             }
+        }
+        let label: (String, NSColor)? = r == 1 ? ("!", red) : r == -1 ? ("hmph", NSColor(white: 0.7, alpha: 1)) : nil
+        if let (text, color) = label {
+            NSAttributedString(string: text, attributes: [
+                .font: NSFont.systemFont(ofSize: r == 1 ? 12 : 8.5, weight: .bold), .foregroundColor: color,
+            ]).draw(at: NSPoint(x: x + spriteWidth - 2, y: 0))
+        }
+    }
+
+    /// Cast characters' idle life, a 12 s loop: two hops, a little dance, a stretch.
+    private func idleMotion(t: CGFloat) -> (dx: CGFloat, dy: CGFloat, dancing: Bool) {
+        let q = t.truncatingRemainder(dividingBy: 12)
+        switch q {
+        case 0..<1.2: return (0, -abs(sin(q / 0.6 * .pi)) * 3, false)
+        case 4..<6: return (sin(t * 10) * 1, -abs(sin(t * 10)) * 1.2, true)
+        case 8.5..<9.3: return (0, -sin((q - 8.5) / 0.8 * .pi) * 1.5, false)
+        default: return (0, 0, false)
         }
     }
 
     /// Recoil after a slap: pushed away from the finger, squashed, then bounces back.
+    private var idleDY: CGFloat = 0
     private var slapRecoil: (dx: CGFloat, squash: CGFloat) {
         let since = CGFloat(CACurrentMediaTime() - slapAt)
         guard since < 0.3 else { return (0, 0) }
@@ -396,9 +437,29 @@ final class ClawdView: NSView {
             flip.concat()
         }
         let t = self.t
-        // Slap recoil shifts whoever is on screen for a moment.
+        let rage = self.rage
+        NSGraphicsContext.saveGraphicsState()
+        if rage == -1 && !compact {      // sulking: turned away
+            let turn = NSAffineTransform()
+            turn.translateX(by: 2 * x + spriteWidth, yBy: 0)
+            turn.scaleX(by: -1, yBy: 1)
+            turn.concat()
+        }
+        defer { NSGraphicsContext.restoreGraphicsState(); drawRage(rage, t: t) }
+        // Slap recoil shifts whoever is on screen for a moment; anger makes it tremble.
         let home = x
-        x += slapRecoil.dx
+        x += slapRecoil.dx + (rage >= 2 ? sin(t * 50) * (rage == 3 ? 1.2 : 0.7) : rage == 1 ? sin(t * 40) * 0.4 : 0)
+        idleDY = 0
+        if rage == 0 && Self.castMoods.contains(mood) && !compact && !Self.minimal {
+            let idle = idleMotion(t: t)
+            x += idle.dx; idleDY = idle.dy
+            if idle.dancing {
+                NSAttributedString(string: "♪", attributes: [.font: NSFont.systemFont(ofSize: 8, weight: .bold),
+                                                             .foregroundColor: gold])
+                    .draw(at: NSPoint(x: x + spriteWidth - 4, y: -1 + sin(t * 5) * 1.5))
+            }
+        }
+        if rage == 3 && !compact { idleDY = -abs(sin(t * 14)) * 2 }   // stomping
         defer { x = home }
         // The Control Strip is too small for the crew and their props (they'd cover the %):
         // it always shows Clawd, with a small badge for the mood.
@@ -1040,7 +1101,7 @@ final class ClawdView: NSView {
     }
 
     private func drawCast(t: CGFloat) {
-        let top = baseTop + 9 * px * 0.12 * slapRecoil.squash
+        let top = baseTop + 9 * px * 0.12 * slapRecoil.squash + idleDY
         let cell = cellPainter(x: x, top: top, pxX: px, pxY: px, left: false)
         let blink = t.truncatingRemainder(dividingBy: 3.2) < 0.14
         let white = NSColor(white: 0.98, alpha: 1)

@@ -74,6 +74,8 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
     let clawd = ClawdView(frame: NSRect(x: 0, y: 0, width: 104, height: 30))
     private let town = TownView(frame: NSRect(x: 0, y: 0, width: TownView.width, height: TownView.height))
     private var presentedTown = false
+    /// Tap a character 6 times fast: its tantrum plays across the whole row.
+    private let tantrum = TantrumView()
     static let rowWidth: CGFloat = 450
     private let statusLabel = NSTextField(labelWithString: "")
     private let messageLabel = NSTextField(labelWithString: "")
@@ -147,6 +149,11 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         buildRows()
         usageTracker.onUpdate = { [weak self] in self?.refreshStatus() }
         clawd.onLongPress = { [weak self] in self?.onToggleFocus?() }
+        clawd.onTantrum = { [weak self] mood in self?.tantrum.start(TantrumView.kind(for: mood)) }
+        tantrum.targets = { [weak self] in
+            guard let self = self, let c = self.content else { return [] }
+            return self.row(for: c).arrangedSubviews.filter { !$0.isHidden }
+        }
     }
 
     // MARK: - Presenting
@@ -685,6 +692,15 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
                     row.centerYAnchor.constraint(equalTo: host.centerYAnchor),
                 ])
             }
+            // On top of every row; touches pass through to the buttons.
+            tantrum.translatesAutoresizingMaskIntoConstraints = false
+            host.addSubview(tantrum)
+            NSLayoutConstraint.activate([
+                tantrum.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+                tantrum.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+                tantrum.topAnchor.constraint(equalTo: host.topAnchor),
+                tantrum.bottomAnchor.constraint(equalTo: host.bottomAnchor),
+            ])
             // A zero frame would otherwise become 0×0 constraints and clip every row.
             host.translatesAutoresizingMaskIntoConstraints = false
             NSLayoutConstraint.activate([
