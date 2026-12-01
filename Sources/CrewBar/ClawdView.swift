@@ -366,7 +366,17 @@ final class ClawdView: NSView {
         return baseTop + dy
     }
 
+    /// Drawn mirrored, so a Clawd at the right end of a bar faces left and his
+    /// beam, punches and wand point into the bar (the peek).
+    var mirrored = false
+
     override func draw(_ dirtyRect: NSRect) {
+        if mirrored {
+            let flip = NSAffineTransform()
+            flip.translateX(by: bounds.width, yBy: 0)
+            flip.scaleX(by: -1, yBy: 1)
+            flip.concat()
+        }
         let t = self.t
         // Slap recoil shifts whoever is on screen for a moment.
         let home = x

@@ -20,6 +20,7 @@ final class PeekView: NSView {
         allowedTouchTypes = [.direct]
         clipsToBounds = true
         clawd.slappable = false
+        clawd.mirrored = true      // faces the bar, so the work points in, not off the edge
         clawd.onTap = { [weak self] in self?.onTap?() }
         addSubview(clawd)
         place()
