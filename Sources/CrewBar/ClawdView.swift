@@ -935,63 +935,38 @@ final class ClawdView: NSView {
     /// a laptop with the call's video tiles (the one speaking lights up).
     private func drawCalling(t: CGFloat, top: CGFloat, blink: Bool) {
         let bob = sin(t * 2) * 0.4
-        let cell = cellPainter(x: x, top: top + bob, pxX: px, pxY: px, left: false)
         paint(Cast.bao, x: x, top: top + bob, recolor: blink ? ["W": Cast.bao.palette["X"]!] : [:])
-        let band = NSColor(white: 0.62, alpha: 1), cup = NSColor(white: 0.3, alpha: 1)
-        for c in 2...9 { cell(CGFloat(c), -1, band, 1) }
-        cell(1, 0, band, 1); cell(10, 0, band, 1)
-        for r in 1...3 { cell(0, CGFloat(r), cup, 1); cell(11, CGFloat(r), cup, 1) }
-        cell(12, 4, band, 1); cell(12, 5, band, 1); cell(11, 6, Self.teamsPurple, 1)
         let talking = t.truncatingRemainder(dividingBy: 4) < 2.4
-        if talking {
-            for i in 0..<3 {
-                let h = 1 + Int((sin(t * 9 + CGFloat(i) * 1.7) + 1) * 1.5)
-                for r in 0..<h { cell(14 + CGFloat(i) * 1.5, 7 - CGFloat(r), Self.teamsPurple, 1) }
-            }
+        inCells(top: top + bob) {
+            Props.headset(6, -0.8, span: 6.4, mic: true, color: Self.teamsPurple)
+            if talking { Props.soundBars(13.6, 7.6, (0..<3).map { 1 + (sin(t * 9 + CGFloat($0) * 1.7) + 1) * 1.6 }, color: Self.teamsPurple) }
+            if t.truncatingRemainder(dividingBy: 8) > 5.5 { Props.hand(13.4, -0.6) }   // raise hand
         }
-        if t.truncatingRemainder(dividingBy: 8) > 5.5 {          // raise hand
-            let hand = NSColor(srgbRed: 1, green: 0.82, blue: 0.4, alpha: 1)
-            for r in -2...2 { cell(13, CGFloat(r), hand, 1) }
-            for c in 12...14 { cell(CGFloat(c), -3, hand, 1) }
+        // Laptop with three video tiles (the one speaking lights up).
+        inCells(top: top) {
+            Props.laptop(19, 1, speaking: Int(t / 1.2) % 3, tiles: [Self.teamsPurple, Self.rgb(0.59, 0.77, 0.35), Self.rgb(0.88, 0.5, 0.36)])
         }
-        // Laptop with three video tiles.
-        let lap = cellPainter(x: x, top: top, pxX: px, pxY: px, left: false)
-        let frame = NSColor(white: 0.32, alpha: 1)
-        for c in 19...30 { for r in 1...7 { lap(CGFloat(c), CGFloat(r), frame, 1) } }
-        let speaking = Int(t / 1.2) % 3
-        let tiles = [Self.teamsPurple, Self.rgb(0.59, 0.77, 0.35), Self.rgb(0.88, 0.5, 0.36)]
-        for (i, color) in tiles.enumerated() {
-            let c0 = 21 + i * 3
-            for c in c0...(c0 + 1) { for r in 2...5 { lap(CGFloat(c), CGFloat(r), color.withAlphaComponent(i == speaking ? 1 : 0.55), 1) } }
-        }
-        for c in 18...31 { lap(CGFloat(c), 8, NSColor(white: 0.7, alpha: 1), 1) }
     }
 
-    /// Settings: a construction crew. Rivet hammers (sparks fly), Brick turns a big gear
+    /// Settings: Moe the mole hammers (sparks fly), his twin turns a big gear
     /// with a wrench, a crane hook sways, a traffic cone stands by.
     private func drawBuilding(t: CGFloat, top: CGFloat) {
-        let cell = cellPainter(x: x, top: top, pxX: px, pxY: px, left: false)
-        let steel = NSColor(white: 0.62, alpha: 1), wood = Self.rgb(0.54, 0.35, 0.17)
         let yellow = Self.rgb(1, 0.78, 0.24), orange = Self.rgb(1, 0.48, 0.1)
         paint(Cast.rivet, x: x, top: top)
         // Hammer: up, then down on the bolt with sparks.
         let swing = t * 3.2
         let down = swing.truncatingRemainder(dividingBy: 2) >= 1
-        if down {
-            for c in 11...14 { cell(CGFloat(c), 6, wood, 1) }
-            for r in 5...7 { cell(15, CGFloat(r), steel, 1) }
-            let since = swing.truncatingRemainder(dividingBy: 1)
-            if since < 0.5 {
+        let since = swing.truncatingRemainder(dividingBy: 1)
+        inCells(top: top) {
+            Props.hammer(11, 7, angle: down ? 1.45 : 0.15)
+            if down && since < 0.5 {
                 for k in 0..<4 {
                     let a = CGFloat(k) * 0.9 + 0.3, d = 1 + since * 5
-                    cell(16 + cos(a) * d, 7 - sin(a) * d, (k % 2 == 0 ? yellow : orange).withAlphaComponent(1 - since * 2), 1)
+                    Props.spark(16 + cos(a) * d, 7.5 - sin(a) * d, (k % 2 == 0 ? yellow : orange).withAlphaComponent(1 - since * 2))
                 }
             }
-        } else {
-            for r in 3...6 { cell(11, CGFloat(r), wood, 1) }
-            for c in 10...12 { cell(CGFloat(c), 2, steel, 1) }
+            CastArt.fill(NSColor(white: 0.45, alpha: 1), NSBezierPath(roundedRect: NSRect(x: 14.8, y: 7.8, width: 3, height: 0.8), xRadius: 0.4, yRadius: 0.4))
         }
-        for c in 15...17 { cell(CGFloat(c), 8, NSColor(white: 0.45, alpha: 1), 1) }
         // The big gear, turning.
         let gx = x + 23 * px, gy = top + 4.5 * px
         NSColor(srgbRed: 0.72, green: 0.75, blue: 0.8, alpha: 1).setFill()
@@ -1009,42 +984,25 @@ final class ClawdView: NSView {
         // Brick pushes the wrench against the gear.
         let push = sin(t * 2.4) * 0.5
         Cast.paint(Cast.brick, x: x + (30 + push) * px, top: top, px: px, flip: true)
-        for c in 27...29 { cell(CGFloat(c) + push, 6, steel, 1) }
-        cell(27 + push, 5, steel, 1)
-        // Crane arm and swaying hook.
-        for c in 36...46 { cell(CGFloat(c), -2, yellow, 1) }
-        let sway = sin(t * 1.5) * 0.8
-        for r in -1...2 { cell(42 + sway, CGFloat(r), NSColor(white: 0.5, alpha: 1), 1) }
-        cell(42 + sway, 3, steel, 1); cell(43 + sway, 4, steel, 1); cell(41 + sway, 4, steel, 1)
-        // Traffic cone.
-        for r in 5...8 { let w = r - 4; for c in (47 - w / 2)...(47 + w / 2) {
-            cell(CGFloat(c), CGFloat(r), r == 7 ? .white : orange, 1)
-        } }
+        inCells(top: top) {
+            Props.wrench(30 + push, 6)
+            Props.crane(36, 47, -2, hook: 42 + sin(t * 1.5) * 0.8, drop: 3.4)   // crane arm and swaying hook
+            Props.cone(47, 9)
+        }
     }
 
     /// Instagram: Flo the flamingo poses with a camera; the flash pops, hearts float
     /// up, and a story ring fills.
     private func drawPosing(t: CGFloat, top: CGFloat) {
-        let cell = cellPainter(x: x, top: top, pxX: px, pxY: px, left: false)
         let pink = Self.rgb(1, 0.44, 0.66)
         paint(Cast.flo, x: x, top: top)
-        if t.truncatingRemainder(dividingBy: 6) >= 3 { cell(6, 8, Cast.flo.palette["D"]!, 1) }  // both legs down
-        let body = NSColor(white: 0.2, alpha: 1)
-        for c in 9...14 { for r in 4...7 { cell(CGFloat(c), CGFloat(r), body, 1) } }
-        cell(10, 3, body, 1); cell(11, 3, body, 1)
-        Self.rgb(0.5, 0.78, 0.94).setFill()
-        NSBezierPath(ovalIn: NSRect(x: x + 10.6 * px, y: top + 4.6 * px, width: 2.8 * px, height: 2.8 * px)).fill()
         let f = t.truncatingRemainder(dividingBy: 3)
-        if f < 0.3 {
-            NSColor.white.withAlphaComponent(1 - f / 0.3).setFill()
-            NSBezierPath(ovalIn: NSRect(x: x + 13 * px, y: top + 1 * px, width: 3.5 * px, height: 3 * px)).fill()
-        }
-        let heart = Self.rgb(1, 0.3, 0.43)
-        for k in 0..<3 {
-            let p = (t * 0.5 + CGFloat(k) / 3).truncatingRemainder(dividingBy: 1)
-            let hx = 17 + CGFloat(k) * 6 + sin(t * 2 + CGFloat(k)) * 0.8, hy = 8 - p * 10
-            let h = heart.withAlphaComponent(1 - p)
-            for (dc, dr) in [(0, 0), (1, 0), (3, 0), (4, 0), (0, 1), (1, 1), (2, 1), (3, 1), (4, 1), (1, 2), (2, 2), (3, 2), (2, 3)] { cell(hx + CGFloat(dc), hy + CGFloat(dr), h, 1) }
+        inCells(top: top) {
+            Props.camera(8.6, 3, flash: f < 0.3 ? 1 - f / 0.3 : 0)
+            for k in 0..<3 {
+                let p = (t * 0.5 + CGFloat(k) / 3).truncatingRemainder(dividingBy: 1)
+                Props.heart(19 + CGFloat(k) * 6 + sin(t * 2 + CGFloat(k)) * 0.8, 9.5 - p * 10, 3.6, Self.rgb(1, 0.3, 0.43).withAlphaComponent(1 - p))
+            }
         }
         // Story ring: pink circle, a gold arc filling.
         let cx = x + 39 * px, cy = top + 4 * px, r: CGFloat = 7
@@ -1060,7 +1018,6 @@ final class ClawdView: NSView {
 
     /// Any app: Mimi the chameleon turns the colors of the app's logo and holds it up on a sign.
     private func drawWearing(t: CGFloat, top: CGFloat, blink: Bool, still: Bool = false) {
-        let cell = cellPainter(x: x, top: top, pxX: px, pxY: px, left: false)
         let base = (Cast.mimi.palette["G"]!, Cast.mimi.palette["S"]!)
         let goal = logoPixels.map { ($0.body, $0.stripe) } ?? base
         let from = fromColors ?? base
@@ -1071,33 +1028,41 @@ final class ClawdView: NSView {
         if blink { recolor["E"] = body; recolor["W"] = body }
         let bob = still ? 0 : sin(t * 1.6) * 0.4
         paint(Cast.mimi, x: x, top: top + 2 * px + bob, recolor: recolor)
-        if !still && t.truncatingRemainder(dividingBy: 4) > 3.5 {          // tongue flick
-            for c in -1...0 { cell(CGFloat(c), 5 + bob / px, NSColor(srgbRed: 1, green: 0.44, blue: 0.57, alpha: 1), 1) }
+        let n = CGFloat(Logo.size)
+        inCells(top: top) {
+            if !still && t.truncatingRemainder(dividingBy: 4) > 3.5 {          // tongue flick
+                CastArt.line(CastArt.c("#ff7091"), 0.5, [CastArt.pt(1, 5.6 + bob / px), CastArt.pt(-1.4, 5.4 + bob / px)])
+                CastArt.dot(CastArt.c("#ff7091"), -1.5, 5.4 + bob / px, 0.5)
+            }
+            Props.sign(post: 15, 16, -1, n)                     // a post and a dark board with the logo
+            for i in 0..<(still ? 0 : 3) {                      // sparkles in the logo's colour
+                let a = t * 2 + CGFloat(i) * 2.1
+                Props.spark(32 + cos(a) * 2.5, 4 + sin(a) * 2.5, body)
+            }
         }
-        // The sign: a post and a dark board with the logo, 10×10.
-        for r in 2...9 { cell(15, CGFloat(r), NSColor(srgbRed: 0.54, green: 0.35, blue: 0.17, alpha: 1), 1) }
-        let n = Logo.size
-        for c in 16...(17 + n) { for r in -1...(n) { cell(CGFloat(c), CGFloat(r), NSColor(white: 0.17, alpha: 1), 1) } }
-        if let cells = logoPixels?.cells {
-            let pop = min(1, k * 1.4)                           // the new logo pops in
-            let lp = cellPainter(x: x + (17 + CGFloat(n) / 2 * (1 - pop)) * px, top: top + (CGFloat(n) / 2 * (1 - pop)) * px,
-                                 pxX: px * pop, pxY: px * pop, left: false)
-            for (r, row) in cells.enumerated() { for (c, color) in row.enumerated() {
-                if let color = color { lp(CGFloat(c), CGFloat(r), color, 1) }
-            } }
+        // The app's own logo, smooth, popping in.
+        let pop = min(1, k * 1.4)
+        let side = n * px * pop
+        if let img = logo {
+            img.draw(in: NSRect(x: x + 17 * px + (n * px - side) / 2, y: top + (n * px - side) / 2, width: side, height: side),
+                     from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        } else if let cells = logoPixels?.cells {
+            let lp = cellPainter(x: x + (17 + n / 2 * (1 - pop)) * px, top: top + (n / 2 * (1 - pop)) * px, pxX: px * pop, pxY: px * pop, left: false)
+            for (r, row) in cells.enumerated() { for (c, color) in row.enumerated() { if let color = color { lp(CGFloat(c), CGFloat(r), color, 1) } } }
         }
-        // Sparkles in the logo's color.
-        for i in 0..<(still ? 0 : 3) {
-            let a = t * 2 + CGFloat(i) * 2.1
-            cell(32 + cos(a) * 2.5, 4 + sin(a) * 2.5, body, 0.75)
-        }
+    }
+
+    /// Draws in grid cells from (x, top), for Props and CastArt.
+    private func inCells(top: CGFloat, _ draw: () -> Void) {
+        NSGraphicsContext.saveGraphicsState()
+        let tr = NSAffineTransform(); tr.translateX(by: x, yBy: top); tr.scaleX(by: px, yBy: px); tr.concat()
+        draw()
+        NSGraphicsContext.restoreGraphicsState()
     }
 
     private func drawCast(t: CGFloat) {
         let top = baseTop + 9 * px * 0.12 * slapRecoil.squash + idleDY
-        let cell = cellPainter(x: x, top: top, pxX: px, pxY: px, left: false)
         let blink = t.truncatingRemainder(dividingBy: 3.2) < 0.14
-        let white = NSColor(white: 0.98, alpha: 1)
 
         switch mood {
         case .watching:
@@ -1106,24 +1071,21 @@ final class ClawdView: NSView {
             let look = Int(sin(t * 1.3).rounded())
             rows[3] = Cast.setting(rows[3].replacingOccurrences(of: "E", with: "X"), blink ? [] : [3 + look, 8 + look], to: "E")
             paint(Cast.mochi, rows: rows, x: x, top: top)
-            for c in 13...16 { for r in 4...8 { cell(CGFloat(c), CGFloat(r), c % 2 == 0 ? red : .white, 1) } }
-            for c in 13...16 { cell(CGFloat(c), c % 2 == 0 ? 3 : 3.5, white, 1) }
             let q = t.truncatingRemainder(dividingBy: 2.4)
-            if q < 0.6 { let k = q / 0.6; cell(14.5 - k * 9, 3 - sin(k * .pi) * 3, white, 1) }
+            inCells(top: top) {
+                Props.popcorn(12.6, 2.6)
+                if q < 0.6 { let k = q / 0.6; Props.kernel(15 - k * 9, 3.4 - sin(k * .pi) * 3) }
+            }
 
         case .night:
             // Mochi curled up asleep under the moon.
             paint(Cast.mochiAsleep, x: x, top: top + 3 * px + sin(t * 1.4) * 0.4)
-            let moon = NSColor(srgbRed: 0.95, green: 0.89, blue: 0.65, alpha: 1)
-            for (c, r) in [(17, -1), (18, -1), (16, 0), (16, 1), (16, 2), (17, 3), (18, 3)] { cell(CGFloat(c), CGFloat(r), moon, 1) }
-            for k in 0..<3 {
-                let ph = (t * 0.45 + CGFloat(k) / 3).truncatingRemainder(dividingBy: 1)
-                let s = px * (0.5 + ph * 0.6)
-                let zx = x + (13 + ph * 4) * px, zy = max(0, top + (4 - ph * 5) * px)
-                paper.withAlphaComponent(1 - ph).setFill()
-                NSRect(x: zx, y: zy, width: 3 * s, height: s).fill()
-                NSRect(x: zx + s, y: zy + s, width: s, height: s).fill()
-                NSRect(x: zx, y: zy + 2 * s, width: 3 * s, height: s).fill()
+            inCells(top: top) {
+                Props.moon(17.4, 1.2)
+                for k in 0..<3 {
+                    let ph = (t * 0.45 + CGFloat(k) / 3).truncatingRemainder(dividingBy: 1)
+                    Props.zee(13 + ph * 4, max(-top / px, 4 - ph * 5), 0.9 + ph * 0.9, alpha: 1 - ph)
+                }
             }
 
         case .spreadsheet:
@@ -1132,12 +1094,7 @@ final class ClawdView: NSView {
             if blink { for r in 2...4 { rows[r] = rows[r].replacingOccurrences(of: "W", with: "X").replacingOccurrences(of: "E", with: "X") } }
             let tilt: CGFloat = Int(t / 2.5) % 2 == 1 ? 1 : 0
             paint(Cast.hoot, rows: rows, x: x + tilt, top: top + sin(t * 2) * 0.5)
-            for a in 0..<4 { for b in 0..<4 {
-                let lit = Int(t * 3) % 16 == b * 4 + a
-                let color: NSColor = b == 0 ? NSColor(srgbRed: 0.13, green: 0.45, blue: 0.29, alpha: 1)
-                    : lit ? NSColor(srgbRed: 0.5, green: 0.86, blue: 0.5, alpha: 1) : NSColor(white: 0.85, alpha: 1)
-                cell(14 + CGFloat(a) * 1.5, 1 + CGFloat(b) * 1.5, color, 1)
-            } }
+            inCells(top: top) { Props.sheet(13.6, 1, lit: Int(t * 3) % 12) }
 
         case .mailing:
             // Pip: every 3 s an envelope flies in; Pip flaps and catches it.
@@ -1152,29 +1109,18 @@ final class ClawdView: NSView {
             let hop = flying ? -sin(q / 0.7 * .pi) * 3 : 0
             paint(Cast.pip, rows: rows, x: x, top: top + hop)
             let off = max(0, 1 - q / 0.7) * 30
-            for c in 13...17 { for r in 3...6 { cell(CGFloat(c) + off, CGFloat(r), .white, 1) } }
-            for (c, r) in [(13, 3), (14, 4), (15, 5), (16, 4), (17, 3)] { cell(CGFloat(c) + off, CGFloat(r), NSColor(white: 0.55, alpha: 1), 1) }
+            inCells(top: top) { Props.envelope(12.8 + off, 3) }
 
         case .chatting, .meeting:
             // Kiki: head bobs, beak moves; typing bubble in chats, headset on calls.
             let bob: CGFloat = Int(t * 4) % 2 == 0 ? 0 : -1
             var rows = Cast.kiki.rows
             if Int(t * 6) % 2 == 1 { rows[3] = Cast.setting(rows[3], [9], to: ".") }
-            let k = cellPainter(x: x, top: top + bob, pxX: px, pxY: px, left: false)
             paint(Cast.kiki, rows: rows, x: x, top: top + bob, recolor: blink ? ["E": Cast.kiki.palette["X"]!] : [:])
             if mood == .chatting {
-                let green = Cast.kiki.palette["X"]!
-                for c in 12...18 { for r in -1...1 { k(CGFloat(c), CGFloat(r), green, 1) } }
-                k(12, 2, green, 1)
-                for i in 0..<3 {
-                    let on = Int(t * 3) % 3 == i
-                    k(CGFloat(13 + i * 2), on ? -0.4 : 0, on ? .white : NSColor(white: 0.75, alpha: 1), 1)
-                }
+                inCells(top: top + bob) { Props.bubble(11.6, -1.6, on: Int(t * 3) % 3, color: Cast.kiki.palette["X"]!) }
             } else {
-                let band = NSColor(white: 0.75, alpha: 1)
-                for c in 2...7 { k(CGFloat(c), -1, band, 1) }
-                k(1, 1, NSColor(white: 0.35, alpha: 1), 1); k(1, 2, NSColor(white: 0.35, alpha: 1), 1)
-                k(8, 1, NSColor(white: 0.35, alpha: 1), 1); k(9, 3, band, 1); k(10, 4, band, 1)
+                inCells(top: top + bob) { Props.headset(5.6, -0.6, span: 5, mic: true, color: red) }
                 (Int(t * 1.5) % 2 == 0 ? red : red.withAlphaComponent(0.3)).setFill()
                 NSBezierPath(ovalIn: NSRect(x: x + 13 * px, y: top + 2, width: 6, height: 6)).fill()
             }
@@ -1228,20 +1174,9 @@ final class ClawdView: NSView {
         case .focus, .focusBreak:
             // Bao: a tomato timer drains during focus; chai with steam on the break.
             paint(Cast.bao, x: x, top: top + sin(t * 1.5) * 0.4, recolor: blink ? ["W": Cast.bao.palette["X"]!] : [:])
-            if mood == .focus {
-                let h = Int((focusLeft * 4).rounded(.up))
-                for c in 13...16 { for r in 3...6 {
-                    cell(CGFloat(c), CGFloat(r), (6 - r) < h ? red : NSColor(srgbRed: 0.32, green: 0.1, blue: 0.08, alpha: 1), 1)
-                } }
-                cell(14, 2, leaf, 1); cell(15, 2, leaf, 1)
-            } else {
-                let cup = NSColor(srgbRed: 0.95, green: 0.94, blue: 0.91, alpha: 1)
-                for c in 13...16 { for r in 4...7 {
-                    cell(CGFloat(c), CGFloat(r), r == 4 ? NSColor(srgbRed: 0.79, green: 0.55, blue: 0.32, alpha: 1) : cup, 1)
-                } }
-                cell(17, 5, cup, 1); cell(17, 6, cup, 1)
-                let sway = sin(t * 3) * 0.5
-                cell(14 + sway, 2.5, NSColor(white: 0.8, alpha: 1), 1); cell(15 - sway, 1.2, NSColor(white: 0.8, alpha: 1), 1)
+            inCells(top: top) {
+                if mood == .focus { Props.tomato(12.8, 2.4, left: focusLeft) }
+                else { Props.chai(12.8, 4, sway: sin(t * 3) * 0.5) }
             }
 
         default:
