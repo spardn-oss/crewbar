@@ -66,7 +66,8 @@ struct Config: Decodable {
     /// Clawd falls asleep after this many quiet minutes.
     var sleepMinutes: Double = 5
 
-    /// Everyday app packs to turn on: "video", "excel", "outlook", "whatsapp".
+    /// Everyday app packs to turn on: "video", "excel", "outlook", "whatsapp",
+    /// "teams", "settings", "instagram".
     var packs: [String] = AppPack.Kind.allCases.map(\.rawValue)
 
     /// Battery, CPU, mic, night and focus moods outside Claude Code.

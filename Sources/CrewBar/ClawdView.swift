@@ -29,6 +29,7 @@ final class ClawdView: NSView {
         case idle, thinking, researching, editing, running, skills, agents
         case asking, compacting, done, sleeping
         case watching, spreadsheet, mailing, chatting, meeting, lowBattery, charging, hot, focus, focusBreak, night
+        case calling, building, posing      // Teams, Settings, Instagram
     }
 
     var mood: Mood = .idle {
@@ -702,7 +703,8 @@ final class ClawdView: NSView {
     // MARK: Cast (everyday characters)
 
     static let castMoods: Set<Mood> = [.watching, .night, .spreadsheet, .mailing, .chatting, .meeting,
-                                       .lowBattery, .charging, .hot, .focus, .focusBreak]
+                                       .lowBattery, .charging, .hot, .focus, .focusBreak,
+                                       .calling, .building, .posing]
 
     /// Draws a sprite; `rows` swaps in animated rows, `recolor` overrides palette letters.
     private func paint(_ s: Sprite, rows: [String]? = nil, x: CGFloat, top: CGFloat,
@@ -836,9 +838,141 @@ final class ClawdView: NSView {
         case .mailing: return Cast.pip
         case .chatting, .meeting: return Cast.kiki
         case .lowBattery, .charging, .hot: return Cast.bolt
-        case .focus, .focusBreak: return Cast.bao
+        case .focus, .focusBreak, .calling: return Cast.bao
+        case .building: return Cast.rivet
+        case .posing: return Cast.flo
         default: return Cast.mochi
         }
+    }
+
+    private static func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> NSColor { NSColor(srgbRed: r, green: g, blue: b, alpha: 1) }
+    private static let teamsPurple = rgb(0.36, 0.37, 0.78)
+
+    /// Teams: Bao in a headset; sound bars while talking, a hand goes up now and then,
+    /// a laptop with the call's video tiles (the one speaking lights up).
+    private func drawCalling(t: CGFloat, top: CGFloat, blink: Bool) {
+        let bob = sin(t * 2) * 0.4
+        let cell = cellPainter(x: x, top: top + bob, pxX: px, pxY: px, left: false)
+        paint(Cast.bao, x: x, top: top + bob, recolor: blink ? ["W": Cast.bao.palette["X"]!] : [:])
+        let band = NSColor(white: 0.62, alpha: 1), cup = NSColor(white: 0.3, alpha: 1)
+        for c in 2...9 { cell(CGFloat(c), -1, band, 1) }
+        cell(1, 0, band, 1); cell(10, 0, band, 1)
+        for r in 1...3 { cell(0, CGFloat(r), cup, 1); cell(11, CGFloat(r), cup, 1) }
+        cell(12, 4, band, 1); cell(12, 5, band, 1); cell(11, 6, Self.teamsPurple, 1)
+        let talking = t.truncatingRemainder(dividingBy: 4) < 2.4
+        if talking {
+            for i in 0..<3 {
+                let h = 1 + Int((sin(t * 9 + CGFloat(i) * 1.7) + 1) * 1.5)
+                for r in 0..<h { cell(14 + CGFloat(i) * 1.5, 7 - CGFloat(r), Self.teamsPurple, 1) }
+            }
+        }
+        if t.truncatingRemainder(dividingBy: 8) > 5.5 {          // raise hand
+            let hand = NSColor(srgbRed: 1, green: 0.82, blue: 0.4, alpha: 1)
+            for r in -2...2 { cell(13, CGFloat(r), hand, 1) }
+            for c in 12...14 { cell(CGFloat(c), -3, hand, 1) }
+        }
+        // Laptop with three video tiles.
+        let lap = cellPainter(x: x, top: top, pxX: px, pxY: px, left: false)
+        let frame = NSColor(white: 0.32, alpha: 1)
+        for c in 19...30 { for r in 1...7 { lap(CGFloat(c), CGFloat(r), frame, 1) } }
+        let speaking = Int(t / 1.2) % 3
+        let tiles = [Self.teamsPurple, Self.rgb(0.59, 0.77, 0.35), Self.rgb(0.88, 0.5, 0.36)]
+        for (i, color) in tiles.enumerated() {
+            let c0 = 21 + i * 3
+            for c in c0...(c0 + 1) { for r in 2...5 { lap(CGFloat(c), CGFloat(r), color.withAlphaComponent(i == speaking ? 1 : 0.55), 1) } }
+        }
+        for c in 18...31 { lap(CGFloat(c), 8, NSColor(white: 0.7, alpha: 1), 1) }
+    }
+
+    /// Settings: a construction crew. Rivet hammers (sparks fly), Brick turns a big gear
+    /// with a wrench, a crane hook sways, a traffic cone stands by.
+    private func drawBuilding(t: CGFloat, top: CGFloat) {
+        let cell = cellPainter(x: x, top: top, pxX: px, pxY: px, left: false)
+        let steel = NSColor(white: 0.62, alpha: 1), wood = Self.rgb(0.54, 0.35, 0.17)
+        let yellow = Self.rgb(1, 0.78, 0.24), orange = Self.rgb(1, 0.48, 0.1)
+        paint(Cast.rivet, x: x, top: top)
+        // Hammer: up, then down on the bolt with sparks.
+        let swing = t * 3.2
+        let down = swing.truncatingRemainder(dividingBy: 2) >= 1
+        if down {
+            for c in 11...14 { cell(CGFloat(c), 6, wood, 1) }
+            for r in 5...7 { cell(15, CGFloat(r), steel, 1) }
+            let since = swing.truncatingRemainder(dividingBy: 1)
+            if since < 0.5 {
+                for k in 0..<4 {
+                    let a = CGFloat(k) * 0.9 + 0.3, d = 1 + since * 5
+                    cell(16 + cos(a) * d, 7 - sin(a) * d, (k % 2 == 0 ? yellow : orange).withAlphaComponent(1 - since * 2), 1)
+                }
+            }
+        } else {
+            for r in 3...6 { cell(11, CGFloat(r), wood, 1) }
+            for c in 10...12 { cell(CGFloat(c), 2, steel, 1) }
+        }
+        for c in 15...17 { cell(CGFloat(c), 8, NSColor(white: 0.45, alpha: 1), 1) }
+        // The big gear, turning.
+        let gx = x + 23 * px, gy = top + 4.5 * px
+        NSColor(srgbRed: 0.72, green: 0.75, blue: 0.8, alpha: 1).setFill()
+        for k in 0..<8 {
+            let a = t * 1.2 + CGFloat(k) * .pi / 4
+            let tooth = NSBezierPath(rect: NSRect(x: -1.6, y: -9, width: 3.2, height: 4))
+            var tr = AffineTransform(translationByX: gx, byY: gy)
+            tr.rotate(byRadians: a)
+            tooth.transform(using: tr)
+            tooth.fill()
+        }
+        NSBezierPath(ovalIn: NSRect(x: gx - 6, y: gy - 6, width: 12, height: 12)).fill()
+        NSColor.black.setFill()
+        NSBezierPath(ovalIn: NSRect(x: gx - 2, y: gy - 2, width: 4, height: 4)).fill()
+        // Brick pushes the wrench against the gear.
+        let push = sin(t * 2.4) * 0.5
+        Cast.paint(Cast.brick, x: x + (30 + push) * px, top: top, px: px, flip: true)
+        for c in 27...29 { cell(CGFloat(c) + push, 6, steel, 1) }
+        cell(27 + push, 5, steel, 1)
+        // Crane arm and swaying hook.
+        for c in 36...46 { cell(CGFloat(c), -2, yellow, 1) }
+        let sway = sin(t * 1.5) * 0.8
+        for r in -1...2 { cell(42 + sway, CGFloat(r), NSColor(white: 0.5, alpha: 1), 1) }
+        cell(42 + sway, 3, steel, 1); cell(43 + sway, 4, steel, 1); cell(41 + sway, 4, steel, 1)
+        // Traffic cone.
+        for r in 5...8 { let w = r - 4; for c in (47 - w / 2)...(47 + w / 2) {
+            cell(CGFloat(c), CGFloat(r), r == 7 ? .white : orange, 1)
+        } }
+    }
+
+    /// Instagram: Flo the flamingo poses with a camera; the flash pops, hearts float
+    /// up, and a story ring fills.
+    private func drawPosing(t: CGFloat, top: CGFloat) {
+        let cell = cellPainter(x: x, top: top, pxX: px, pxY: px, left: false)
+        let pink = Self.rgb(1, 0.44, 0.66)
+        paint(Cast.flo, x: x, top: top)
+        if t.truncatingRemainder(dividingBy: 6) >= 3 { cell(6, 8, Cast.flo.palette["D"]!, 1) }  // both legs down
+        let body = NSColor(white: 0.2, alpha: 1)
+        for c in 9...14 { for r in 4...7 { cell(CGFloat(c), CGFloat(r), body, 1) } }
+        cell(10, 3, body, 1); cell(11, 3, body, 1)
+        Self.rgb(0.5, 0.78, 0.94).setFill()
+        NSBezierPath(ovalIn: NSRect(x: x + 10.6 * px, y: top + 4.6 * px, width: 2.8 * px, height: 2.8 * px)).fill()
+        let f = t.truncatingRemainder(dividingBy: 3)
+        if f < 0.3 {
+            NSColor.white.withAlphaComponent(1 - f / 0.3).setFill()
+            NSBezierPath(ovalIn: NSRect(x: x + 13 * px, y: top + 1 * px, width: 3.5 * px, height: 3 * px)).fill()
+        }
+        let heart = Self.rgb(1, 0.3, 0.43)
+        for k in 0..<3 {
+            let p = (t * 0.5 + CGFloat(k) / 3).truncatingRemainder(dividingBy: 1)
+            let hx = 17 + CGFloat(k) * 6 + sin(t * 2 + CGFloat(k)) * 0.8, hy = 8 - p * 10
+            let h = heart.withAlphaComponent(1 - p)
+            for (dc, dr) in [(0, 0), (1, 0), (3, 0), (4, 0), (0, 1), (1, 1), (2, 1), (3, 1), (4, 1), (1, 2), (2, 2), (3, 2), (2, 3)] { cell(hx + CGFloat(dc), hy + CGFloat(dr), h, 1) }
+        }
+        // Story ring: pink circle, a gold arc filling.
+        let cx = x + 39 * px, cy = top + 4 * px, r: CGFloat = 7
+        let ring = NSBezierPath(ovalIn: NSRect(x: cx - r, y: cy - r, width: 2 * r, height: 2 * r))
+        ring.lineWidth = 1.5; pink.setStroke(); ring.stroke()
+        let arc = NSBezierPath()
+        let end = 90 - t.truncatingRemainder(dividingBy: 2) / 2 * 360
+        arc.appendArc(withCenter: NSPoint(x: cx, y: cy), radius: r, startAngle: 90, endAngle: end, clockwise: true)
+        arc.lineWidth = 1.5; Self.rgb(1, 0.82, 0.25).setStroke(); arc.stroke()
+        pink.withAlphaComponent(0.8).setFill()
+        NSBezierPath(ovalIn: NSRect(x: cx - 3.5, y: cy - 3.5, width: 7, height: 7)).fill()
     }
 
     private func drawCast(t: CGFloat) {
@@ -928,6 +1062,13 @@ final class ClawdView: NSView {
                 (Int(t * 1.5) % 2 == 0 ? red : red.withAlphaComponent(0.3)).setFill()
                 NSBezierPath(ovalIn: NSRect(x: x + 13 * px, y: top + 2, width: 6, height: 6)).fill()
             }
+
+        case .calling:
+            drawCalling(t: t, top: top, blink: blink)
+        case .building:
+            drawBuilding(t: t, top: top)
+        case .posing:
+            drawPosing(t: t, top: top)
 
         case .charging:
             drawCharging(t: t)

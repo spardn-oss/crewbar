@@ -107,6 +107,36 @@ enum Cast {
         "..KK....KK..",
     ], palette: ["X": c("#f4f4f4"), "K": c("#1a1a1a"), "W": c("#ffffff")])
 
+    /// The Settings construction crew: hard hat, hi-vis vest with a reflective stripe.
+    static func builder(vest: String) -> Sprite {
+        Sprite(rows: [
+            "...YYYYYY...",
+            "..YYYYYYYY..",
+            "..SSSSSSSS..",
+            "..SESSSSES..",
+            "..SSSSSSSS..",
+            "..VVVVVVVV..",
+            ".SVVRVVRVVS.",
+            "..BBBBBBBB..",
+            "..BB....BB..",
+        ], palette: ["Y": c("#ffc83d"), "S": c("#e8b48a"), "E": ink, "V": c(vest), "R": c("#f4f4f4"), "B": c("#3c5a99")])
+    }
+    static let rivet = builder(vest: "#ff7a1a")
+    static let brick = builder(vest: "#a6e22e")
+
+    /// Flo the flamingo (Instagram), on one leg.
+    static let flo = Sprite(rows: [
+        "....FFF.....",
+        "...FFFFN....",
+        "...FEFFNN...",
+        "....FF......",
+        "....FF......",
+        "..FFFFFF....",
+        ".FDFFFFFF...",
+        "..FFFFFF....",
+        "....D.......",
+    ], palette: ["F": c("#ff6fa8"), "D": c("#d94f8a"), "N": c("#222222"), "E": ink])
+
     /// Clawd as a plain sprite, for the desktop scene and the peek (ClawdView has the full act).
     static let clawd = Sprite(rows: [
         "..XXXXXXXXXX..",

@@ -8,11 +8,12 @@ import Foundation
 /// shortcut: they're US-layout key codes and the defaults of each app;
 /// if an app changes a shortcut, update the table here.
 struct AppPack: Equatable {
-    enum Kind: String, CaseIterable { case video, excel, outlook, whatsapp }
+    enum Kind: String, CaseIterable { case video, excel, outlook, whatsapp, teams, settings, instagram }
 
     enum Action: Equatable {
         case keys(String)                 // e.g. "cmd+shift+t"
         case media(KeySender.MediaKey)    // play/pause, volume
+        case open(String)                 // a URL, e.g. a System Settings pane
     }
 
     struct Button: Equatable {
@@ -51,10 +52,14 @@ struct AppPack: Equatable {
         case "com.microsoft.Excel": pack = excel
         case "com.microsoft.Outlook": pack = outlook
         case "net.whatsapp.WhatsApp", "desktop.WhatsApp": pack = whatsapp
+        case "com.microsoft.teams2", "com.microsoft.teams": pack = teams
+        case "com.apple.systempreferences": pack = settings
+        case "com.burbn.instagram": pack = instagram
         case let id where videoApps[id] != nil: pack = video(name: videoApps[id]!, native: true)
         case let id where browsers.contains(id):
             let t = (title ?? "").lowercased()
-            pack = videoSites.first { t.contains($0.0) }.map { video(name: $0.1, native: false) }
+            pack = t.contains("instagram") ? instagram
+                : videoSites.first { t.contains($0.0) }.map { video(name: $0.1, native: false) }
         default: pack = nil
         }
         guard let p = pack, enabled.contains(p.kind) else { return nil }
@@ -112,5 +117,40 @@ struct AppPack: Equatable {
         Button(title: "", symbol: "face.smiling", action: .keys("ctrl+cmd+space")),
         Button(title: "Unread", symbol: "envelope.badge", action: .keys("cmd+shift+u")),
         Button(title: "", symbol: "bell.slash", action: .keys("cmd+shift+m")),
+    ])
+
+    // Teams (desktop app) meeting shortcuts; they do nothing outside a call.
+    static let teams = AppPack(kind: .teams, name: "Teams", mood: .calling, buttons: [
+        Button(title: "Mute", symbol: "mic.slash", action: .keys("cmd+shift+m"), tint: "#7f86e8"),
+        Button(title: "", symbol: "video", action: .keys("cmd+shift+o")),
+        Button(title: "Hand", symbol: "hand.raised", action: .keys("cmd+shift+k")),
+        Button(title: "Leave", symbol: "phone.down.fill", action: .keys("cmd+shift+h"), tint: "#ff5a4f"),
+        Button(title: "Share", symbol: "rectangle.on.rectangle", action: .keys("cmd+shift+e")),
+        Button(title: "", symbol: "bubble.left", action: .keys("cmd+2")),
+    ])
+
+    /// System Settings panes open by URL (macOS 13+).
+    static func pane(_ id: String) -> Action { .open("x-apple.systempreferences:" + id) }
+
+    static let settings = AppPack(kind: .settings, name: "Settings", mood: .building, buttons: [
+        Button(title: "", symbol: "chevron.left", action: .keys("cmd+[")),
+        Button(title: "Search", symbol: "magnifyingglass", action: .keys("cmd+f"), tint: "#ffc83d"),
+        Button(title: "", symbol: "wifi", action: pane("com.apple.wifi-settings-extension")),
+        Button(title: "", symbol: "dot.radiowaves.left.and.right", action: pane("com.apple.BluetoothSettings")),
+        Button(title: "", symbol: "sun.max", action: pane("com.apple.Displays-Settings.extension")),
+        Button(title: "", symbol: "speaker.wave.2", action: pane("com.apple.Sound-Settings.extension")),
+        Button(title: "", symbol: "battery.75", action: pane("com.apple.Battery-Settings.extension")),
+        Button(title: "Update", symbol: "arrow.triangle.2.circlepath", action: pane("com.apple.Software-Update-Settings.extension")),
+    ])
+
+    // Instagram on the web has few shortcuts: arrows move through stories and posts.
+    // Like / save need a click, so they're left off on purpose.
+    static let instagram = AppPack(kind: .instagram, name: "Instagram", mood: .posing, buttons: [
+        Button(title: "", symbol: "chevron.left", action: .keys("left")),
+        Button(title: "", symbol: "chevron.right", action: .keys("right")),
+        Button(title: "", symbol: "chevron.up", action: .keys("pageup")),
+        Button(title: "", symbol: "chevron.down", action: .keys("pagedown")),
+        Button(title: "Back", symbol: "arrow.uturn.left", action: .keys("cmd+[")),
+        Button(title: "", symbol: "arrow.clockwise", action: .keys("cmd+r"), tint: "#ff6fa8"),
     ])
 }

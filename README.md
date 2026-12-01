@@ -162,9 +162,12 @@ the page title, read through the Accessibility permission CrewBar already has.
 | **Excel** | **Hoot** the owl, cells light up | Sum, Filter, Fill down, Today, ₹/$ format, %, fx |
 | **Outlook** | **Pip** the pigeon catches the mail | New, Reply, Reply all, Forward, Archive, Delete |
 | **WhatsApp** (desktop app) | **Kiki** the parrot, typing bubble | New chat, Search, previous/next chat, Emoji, Mark unread, Mute |
+| **Teams** (desktop app) | **Bao** the panda in a headset: sound bars while talking, hand goes up, call tiles on a laptop | Mute, Camera, Raise hand, Leave, Share screen, Chat (call buttons work during a call) |
+| **System Settings** | A **construction crew**: Rivet hammers (sparks), Brick turns a big gear, a crane hook sways | Back, Search, Wi‑Fi, Bluetooth, Displays, Sound, Battery, Software Update (opens the pane) |
+| **Instagram** (in any browser above) | **Flo** the flamingo poses with a camera: flash, floating hearts, a story ring | Previous/next (stories, posts), scroll up/down, Back, Refresh. Like and Save need a click, so they're not on the bar |
 
-Play/pause and volume use the real media keys; everything else presses the app's
-own shortcut.
+Play/pause and volume use the real media keys; Settings buttons open the pane;
+everything else presses the app's own shortcut.
 
 **On the desktop** (Finder in front with no Finder window open) the whole crew
 lives on the bar, each at home: Kiki on her perch, Mochi asleep on a cushion,
@@ -304,7 +307,7 @@ exactly those.
   "claudeEverywhere": true,
   "notify": true,
   "notifyAfterSeconds": 20,
-  "packs": ["video", "excel", "outlook", "whatsapp"],
+  "packs": ["video", "excel", "outlook", "whatsapp", "teams", "settings", "instagram"],
   "everyday": true,
   "controlStrip": true,
   "staleMinutes": 30,

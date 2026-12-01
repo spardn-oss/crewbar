@@ -161,8 +161,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         titleTimer?.invalidate(); titleTimer = nil
         if terminalInFront { lastTerminal = NSWorkspace.shared.frontmostApplication }
         if terminalInFront || frontBundleID == Self.claudeDesktop { lastClaudeApp = NSWorkspace.shared.frontmostApplication }
-        // Browsers: the page title tells us Netflix vs YouTube vs anything else.
-        if AppPack.browsers.contains(frontBundleID), config.enabledPacks.contains(.video) {
+        // Browsers: the page title tells us Netflix vs YouTube vs Instagram vs anything else.
+        if AppPack.browsers.contains(frontBundleID), !config.enabledPacks.isDisjoint(with: [.video, .instagram]) {
             browserTitle = Self.focusedWindowTitle()
             titleTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
                 guard let self = self else { return }

@@ -31,7 +31,7 @@ enum Everyday {
     static func mood(base: ClawdView.Mood?, _ c: Conditions, now: Date = Date()) -> ClawdView.Mood {
         if c.claudeAsking { return .asking }
         if let d = c.celebrateAt, now.timeIntervalSince(d) < doneFor { return .done }
-        if c.micLive { return .meeting }
+        if c.micLive { return base == .calling ? .calling : .meeting }   // Teams keeps Bao on calls
         if let b = c.battery, b <= lowBattery, !c.onPower { return .lowBattery }
         if let p = c.pluggedInAt, now.timeIntervalSince(p) < chargingFor { return .charging }
         if c.cpu >= hotCPU { return .hot }

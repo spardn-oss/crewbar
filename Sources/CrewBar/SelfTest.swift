@@ -72,13 +72,17 @@ enum SelfTest {
         precondition(AppPack.match(bundleID: "com.google.Chrome", title: "Inbox - Gmail") == nil, "plain pages get no pack")
         precondition(AppPack.match(bundleID: "org.videolan.vlc", title: nil)?.kind == .video)
         precondition(AppPack.match(bundleID: "com.microsoft.Excel", title: nil, enabled: [.video]) == nil, "disabled pack")
+        precondition(AppPack.match(bundleID: "com.microsoft.teams2", title: nil)?.kind == .teams)
+        precondition(AppPack.match(bundleID: "com.apple.systempreferences", title: nil)?.kind == .settings)
+        precondition(AppPack.match(bundleID: "com.google.Chrome", title: "Instagram")?.kind == .instagram)
+        precondition(AppPack.settings.buttons.contains { if case .open(let u) = $0.action { return URL(string: u) != nil }; return false })
         let netflix = AppPack.match(bundleID: "com.google.Chrome", title: "Netflix")!
         precondition(netflix.buttons.contains { $0.action == .keys("s") }, "Netflix has skip intro")
         let yt = AppPack.match(bundleID: "com.google.Chrome", title: "YouTube")!
         precondition(yt.buttons.first?.action == .keys("j"), "YouTube seeks 10 s with j")
 
         // Every built-in shortcut parses; junk doesn't.
-        let packs = [AppPack.excel, AppPack.outlook, AppPack.whatsapp, netflix, yt, AppPack.video(name: "VLC", native: true)]
+        let packs = [AppPack.excel, AppPack.outlook, AppPack.whatsapp, AppPack.teams, AppPack.settings, AppPack.instagram, netflix, yt, AppPack.video(name: "VLC", native: true)]
         for pack in packs { for b in pack.buttons { if case .keys(let k) = b.action {
             precondition(KeySender.parse(k) != nil, "unparsed shortcut \(k) in \(pack.name)")
         } } }
@@ -103,6 +107,7 @@ enum SelfTest {
         precondition(Everyday.mood(base: nil, c, now: now) == .charging)
         c.micLive = true
         precondition(Everyday.mood(base: .watching, c, now: now) == .meeting)
+        precondition(Everyday.mood(base: .calling, c, now: now) == .calling, "Teams keeps Bao on calls")
         c.celebrateAt = now
         precondition(Everyday.mood(base: nil, c, now: now) == .done)
         c.claudeAsking = true
@@ -114,7 +119,7 @@ enum SelfTest {
         precondition(TouchBarController.shortPrompt("Something else") == "Something else")
 
         // Everyday moods are acted by the cast; Claude's stay Clawd.
-        for m: ClawdView.Mood in [.watching, .night, .spreadsheet, .mailing, .chatting, .meeting, .lowBattery, .charging, .hot, .focus, .focusBreak] {
+        for m: ClawdView.Mood in [.watching, .night, .spreadsheet, .mailing, .chatting, .meeting, .lowBattery, .charging, .hot, .focus, .focusBreak, .calling, .building, .posing] {
             precondition(ClawdView.castMoods.contains(m), "\(m) has a character")
         }
         for m: ClawdView.Mood in [.idle, .thinking, .editing, .asking, .done, .sleeping] {

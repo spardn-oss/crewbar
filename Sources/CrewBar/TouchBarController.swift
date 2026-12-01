@@ -479,6 +479,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
                     switch spec.action {
                     case .keys(let combo): KeySender.press(combo)
                     case .media(let key): KeySender.media(key)
+                    case .open(let url): if let u = URL(string: url) { NSWorkspace.shared.open(u) }
                     }
                 }
                 packRow.addArrangedSubview(b)
