@@ -1,6 +1,6 @@
 # CrewBar
 
-**A little pixel crew that lives on your MacBook Pro's Touch Bar: Clawd shows what
+**A little crew that lives on your MacBook Pro's Touch Bar: Clawd shows what
 Claude Code is doing, and a cast of characters keeps you company everywhere else.**
 
 **Claude working: a live work map, and Clawd powers up**
@@ -13,24 +13,24 @@ Claude Code is doing, and a cast of characters keeps you company everywhere else
 
 **On the desktop: the whole crew at home**
 
-![Kiki, Mochi, Hoot, Clawd, Pip, Bao and Bolt on the Touch Bar; Pip flies over to visit Bolt](docs/desktop.gif)
+![Kiki, Mochi, Benny, Clawd, Pip, Bao and Zip on the Touch Bar; Pip flies over to visit Zip](docs/desktop.gif)
 
 **Answer Claude from the bar**
 
 ![Permission prompt: Allow once, Hold: always, Reject](docs/permission.png)
 ![A multiple-choice question as buttons](docs/question.png)
 
-**Everyday apps get their own crew** (Hoot the owl in Excel) and **minimal mode** keeps it calm
+**Everyday apps get their own crew** (Benny the beaver in Excel) and **minimal mode** keeps it calm
 
-![Hoot in Excel with Sum, Filter and other buttons, Clawd peeking in](docs/excel.png)
+![Benny in Excel with Sum, Filter and other buttons, Clawd peeking in](docs/excel.png)
 ![Minimal mode: just the session, the step and usage](docs/minimal.png)
 
-**More packs:** Teams, System Settings (a construction crew), Instagram, Google Sheets and Gmail
+**More packs:** Teams, System Settings (Moe the mole mechanic), Instagram, Google Sheets and Gmail
 
 ![Bao in a headset in Teams: Mute, Camera, Hand, Leave](docs/teams.png)
-![The construction crew in System Settings: Back, Search, Wi-Fi, Bluetooth, Display](docs/settings.png)
+![Moe in System Settings: Back, Search, Wi-Fi, Bluetooth, Display](docs/settings.png)
 ![Flo the flamingo on Instagram: previous, next, scroll, Back, Refresh](docs/instagram.png)
-![Hoot in Google Sheets: Fill, Date, percent, currency, Row](docs/sheets.png)
+![Benny in Google Sheets: Fill, Date, percent, currency, Row](docs/sheets.png)
 ![Pip in Gmail: Compose, Reply, Forward, Archive](docs/gmail.png)
 
 **Every other app:** Mimi the chameleon holds up its logo (here GitHub in Chrome)
@@ -172,9 +172,9 @@ down. The buttons get shaken around for show and still work.
 |---|---|
 | **Clawd** | Rockets fly across the bar and explode |
 | **Bao** | A bucket of water brings a tsunami that lifts the buttons |
-| **Bolt** | Glitch storm and lightning, the buttons flicker |
+| **Zip** | Glitch storm and lightning, the buttons flicker |
 | **Mochi** | Runs across the bar and back, scratch marks everywhere |
-| **Hoot** | A storm of feathers |
+| **Benny** | A storm of feathers |
 | **Kiki** | "AAAAA!" with sound waves that blow the buttons |
 | **Pip** | Dive-bombs and pecks every button |
 | **Construction crew** | A wrecking ball swings across |
@@ -194,13 +194,13 @@ the page title, read through the Accessibility permission CrewBar already has.
 |---|---|---|
 | **Netflix, Prime Video, YouTube, Hotstar, JioCinema, SonyLIV, ZEE5, Disney+…** (Chrome, Safari, Edge, Brave, Arc, Firefox) | **Mochi** the cat, watching with popcorn | −10 s, play/pause, +10 s, volume, full screen; Netflix **Skip intro**; YouTube **CC**, **Next** |
 | **QuickTime, VLC, IINA, TV, Prime Video app** | **Mochi** | same, with the app's own full-screen shortcut |
-| **Excel** | **Hoot** the owl, cells light up | Sum, Filter, Fill down, Today, ₹/$ format, %, fx |
-| **Outlook** | **Pip** the pigeon catches the mail | New, Reply, Reply all, Forward, Archive, Delete |
+| **Excel** | **Benny** the beaver, cells light up | Sum, Filter, Fill down, Today, ₹/$ format, %, fx |
+| **Outlook** | **Pip** the puffin catches the mail | New, Reply, Reply all, Forward, Archive, Delete |
 | **WhatsApp** (desktop app) | **Kiki** the parrot, typing bubble | New chat, Search, previous/next chat, Emoji, Mark unread, Mute |
 | **Teams** (desktop app) | **Bao** the panda in a headset: sound bars while talking, hand goes up, call tiles on a laptop | Mute, Camera, Raise hand, Leave, Share screen, Chat (call buttons work during a call) |
-| **System Settings** | A **construction crew**: Rivet hammers (sparks), Brick turns a big gear, a crane hook sways | Back, Search, Wi‑Fi, Bluetooth, Displays, Sound, Battery, Software Update (opens the pane) |
+| **System Settings** | **Moe** the mole mechanic in a hard hat: hammers (sparks), turns a big gear, a crane hook sways | Back, Search, Wi‑Fi, Bluetooth, Displays, Sound, Battery, Software Update (opens the pane) |
 | **Instagram** (in any browser above) | **Flo** the flamingo poses with a camera: flash, floating hearts, a story ring | Previous/next (stories, posts), scroll up/down, Back, Refresh. Like and Save need a click, so they're not on the bar |
-| **Google Sheets** (in any browser above) | **Hoot** | Fill down, Today's date, %, ₹/$ format, Insert row, Comment |
+| **Google Sheets** (in any browser above) | **Benny** | Fill down, Today's date, %, ₹/$ format, Insert row, Comment |
 | **Gmail** (in any browser above, personal or work) | **Pip** | Compose, Reply, Forward, Archive, Delete, newer/older. Turn on "Keyboard shortcuts" once in Gmail's settings |
 | **Every other app** | **Mimi** the chameleon holds up the app's own logo and takes on its colors. In Chrome, Edge, Brave and Arc it's the site's logo | Apps: Search, New, Undo, Redo, Save, Close. Browsers: Back, Forward, Reload, Find, New tab, Close tab |
 
@@ -209,22 +209,22 @@ everything else presses the app's own shortcut.
 
 **On the desktop** (Finder in front with no Finder window open) the whole crew
 lives on the bar, each at home: Kiki on her perch, Mochi asleep on a cushion,
-Hoot reading under a tree, Clawd at a desk (typing while Claude works, napping
-when it doesn't), Pip by the shop with a bag, Bao at the chai stall, Bolt at the
+Benny reading under a tree, Clawd at a desk (typing while Claude works, napping
+when it doesn't), Pip by the shop with a bag, Bao at the chai stall, Zip at the
 charging dock. Kiki and Pip fly over to visit, neighbours chat (one bubble at a
 time), and at night the stars come out. Tap anyone to make them hop.
 
 | Who | When |
 |---|---|
 | **Kiki** with a headset, live dot | the microphone is in use (calls, meetings) |
-| **Bolt** the robot, red blinking meter | battery at 15% or less, unplugged |
-| **Bolt** plugs in: a charger clicks into its side, lightning, chest cells fill in a green glow, then a spin, a hop and your battery % | just plugged in |
-| **Bolt**, steam, `><` eyes, fan | CPU over 85% |
+| **Zip** the firefly, her glow turns red | battery at 15% or less, unplugged |
+| **Zip** plugs in: a charger clicks into her side, lightning, a green glow fills, then a spin, a hop and your battery % | just plugged in |
+| **Zip**, glowing red, a fan spinning | CPU over 85% |
 | **Bao** the panda, tomato draining | focus session (hold the character 0.6 s: 25 min) |
 | **Bao** sipping chai | the 5-minute break after a focus session |
 | **Mochi** curled up under the moon | 11 pm–5 am |
 
-All characters are original pixel art made for this project.
+All characters are original art made for this project: Clawd in pixels, the rest of the crew drawn smooth.
 
 **Control Strip Clawd:** a small Clawd sits at the right end of the Touch Bar in
 every app and shows the same mood. Tap it for the home bar (plan limits with full

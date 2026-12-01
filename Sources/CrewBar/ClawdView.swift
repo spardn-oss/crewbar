@@ -790,6 +790,7 @@ final class ClawdView: NSView {
     /// Draws a sprite; `rows` swaps in animated rows, `recolor` overrides palette letters.
     private func paint(_ s: Sprite, rows: [String]? = nil, x: CGFloat, top: CGFloat,
                        recolor: [Character: NSColor] = [:]) {
+        if Cast.drawArt(s, rows: rows, x: x, top: top, px: px, recolor: recolor) { return }
         let cell = cellPainter(x: x, top: top, pxX: px, pxY: px, left: false)
         for (r, line) in (rows ?? s.rows).enumerated() {
             for (c, ch) in line.enumerated() where ch != "." {
@@ -1105,8 +1106,6 @@ final class ClawdView: NSView {
             let look = Int(sin(t * 1.3).rounded())
             rows[3] = Cast.setting(rows[3].replacingOccurrences(of: "E", with: "X"), blink ? [] : [3 + look, 8 + look], to: "E")
             paint(Cast.mochi, rows: rows, x: x, top: top)
-            let tail = Int(t * 2) % 2 == 0 ? [(10, 7), (11, 6), (11, 5)] : [(10, 7), (11, 7), (12, 6)]
-            for (c, r) in tail { cell(CGFloat(c), CGFloat(r), Cast.mochi.palette["D"]!, 1) }
             for c in 13...16 { for r in 4...8 { cell(CGFloat(c), CGFloat(r), c % 2 == 0 ? red : .white, 1) } }
             for c in 13...16 { cell(CGFloat(c), c % 2 == 0 ? 3 : 3.5, white, 1) }
             let q = t.truncatingRemainder(dividingBy: 2.4)

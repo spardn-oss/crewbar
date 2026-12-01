@@ -92,7 +92,7 @@ final class MessengerView: NSView {
         var line: String? = nil   // shown instead of "new messages"
         var link: URL? = nil      // Open goes here instead of the app (a meeting's join link)
     }
-    /// Who's on the bar right now, to greet ("Clawd", "Hoot"…).
+    /// Who's on the bar right now, to greet ("Clawd", "Benny"…).
     var partner: () -> String = { "Clawd" }
     /// False while you're typing, a prompt is up, or a focus session runs: news waits.
     var mayShow: () -> Bool = { true }
@@ -204,8 +204,8 @@ final class MessengerView: NSView {
         case .pip: return "Pip"
         case .bao: return "Bao"
         case .mochi: return "Mochi"
-        case .hoot: return "Hoot"
-        case .bolt: return "Bolt"
+        case .hoot: return "Benny"
+        case .bolt: return "Zip"
         case .mimi: return "Mimi"
         case .plane: return "the plane"
         }

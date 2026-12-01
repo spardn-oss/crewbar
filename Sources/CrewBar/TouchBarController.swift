@@ -769,12 +769,12 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
     static func castName(_ m: ClawdView.Mood) -> String {
         switch m {
         case .watching, .night: return "Mochi"
-        case .spreadsheet: return "Hoot"
+        case .spreadsheet: return "Benny"
         case .mailing: return "Pip"
         case .chatting, .meeting: return "Kiki"
-        case .lowBattery, .charging, .hot: return "Bolt"
+        case .lowBattery, .charging, .hot: return "Zip"
         case .focus, .focusBreak, .calling: return "Bao"
-        case .building: return "crew"
+        case .building: return "Moe"
         case .posing: return "Flo"
         case .wearing: return "Mimi"
         default: return "Clawd"

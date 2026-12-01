@@ -114,7 +114,7 @@ final class TownView: NSView {
                                          Waypoint(x: px, top: ptop, px: 1.2)], lines: lines)
         }
         switch k {
-        case 0: return fly(.kiki, to: .hoot, [(.hoot, "hoo, Kiki"), (.kiki, "hi Hoot!")])
+        case 0: return fly(.kiki, to: .hoot, [(.hoot, "hey Kiki"), (.kiki, "hi Benny!")])
         case 1: return fly(.kiki, to: .bao, [(.kiki, "one chai!"), (.bao, "coming")])
         case 2: return fly(.pip, to: .bolt, [(.bolt, "beep boop"), (.pip, "coo?")])
         case 3: return fly(.pip, to: .kiki, [(.kiki, "hey Pip"), (.pip, "new bag!")])
