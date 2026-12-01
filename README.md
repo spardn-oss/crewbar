@@ -33,9 +33,9 @@ Claude Code is doing, and a cast of characters keeps you company everywhere else
 ![Benny in Google Sheets: Fill, Date, percent, currency, Row](docs/sheets.png)
 ![Pip in Gmail: Compose, Reply, Forward, Archive](docs/gmail.png)
 
-**Every other app:** Mimi the chameleon holds up its logo (here GitHub in Chrome)
+**Every other app:** Mimi the chameleon holds up its logo and takes its colours (here Notes)
 
-![Mimi holding the GitHub logo, with browser buttons](docs/mimi.png)
+![Mimi holding the Notes logo, with app buttons](docs/mimi.png)
 
 **Tap a character 6 times fast:** a tantrum sweeps the whole bar (here a tsunami)
 
@@ -193,7 +193,7 @@ the page title, read through the Accessibility permission CrewBar already has.
 |---|---|---|
 | **Netflix, Prime Video, YouTube, Hotstar, JioCinema, SonyLIV, ZEE5, Disney+…** (Chrome, Safari, Edge, Brave, Arc, Firefox) | **Mochi** the cat, watching with popcorn | −10 s, play/pause, +10 s, volume, full screen; Netflix **Skip intro**; YouTube **CC**, **Next** |
 | **QuickTime, VLC, IINA, TV, Prime Video app** | **Mochi** | same, with the app's own full-screen shortcut |
-| **Excel** | **Benny** the beaver, cells light up | Sum, Filter, Fill down, Today, ₹/$ format, %, fx |
+| **Excel** | **Benny** the beaver, cells light up | Sum, Filter, Fill down, Today, ₹/$ format, %, fx. **fn** swaps in F1–F12 (F2 and F4 marked) |
 | **Outlook** | **Pip** the puffin catches the mail | New, Reply, Reply all, Forward, Archive, Delete |
 | **WhatsApp** (desktop app) | **Kiki** the parrot, typing bubble | New chat, Search, previous/next chat, Emoji, Mark unread, Mute |
 | **Teams** (desktop app) | **Bao** the panda in a headset: sound bars while talking, hand goes up, call tiles on a laptop | Mute, Camera, Raise hand, Leave, Share screen, Chat (call buttons work during a call) |
@@ -205,6 +205,14 @@ the page title, read through the Accessibility permission CrewBar already has.
 
 Play/pause and volume use the real media keys; Settings buttons open the pane;
 everything else presses the app's own shortcut.
+
+**Swipe on the bar**, in any app: two fingers left or right change the volume,
+three fingers change the brightness.
+
+**Quick page:** the switch button on the home bar opens Quiet (no messengers on the
+bar), Dark (light/dark mode; macOS asks once to let CrewBar use System Events),
+**Hold: lock** (hold half a second, so a brush of the bar never locks the Mac) and
+Screen off. It closes by itself after 10 seconds.
 
 **On the desktop** (Finder in front with no Finder window open) the whole crew
 lives on the bar, each at home: Kiki on her perch, Mochi asleep on a cushion,
@@ -350,6 +358,7 @@ exactly those.
   "controlStrip": true,
   "staleMinutes": 30,
   "messengers": false,
+  "meetings": false,
   "terminalBundleIDs": ["com.apple.Terminal", "com.googlecode.iterm2"]
 }
 ```
@@ -360,6 +369,11 @@ a character flies in, greets the one on the bar, shows the app and the count wit
 Open / Later for a few seconds, then leaves. It needs Accessibility (already
 granted for the shortcuts), waits while you type, and shows each app at most once
 every 2 minutes. Off by default.
+
+`"meetings": true` brings your next meeting from the Mac's Calendar: Pip flies in
+10 minutes before and again at 1 minute, with the title and the time left; Open
+joins the call (only Teams, Meet, Zoom or Webex links are opened). macOS asks once
+for Calendar access, and nothing leaves your Mac. Off by default.
 
 A skill is either a plain string or an object: `send` is what gets typed
 (then Return), `icon` is any [SF Symbol](https://developer.apple.com/sf-symbols/) name.
