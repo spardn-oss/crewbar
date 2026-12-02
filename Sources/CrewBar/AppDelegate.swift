@@ -393,6 +393,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Control Strip
 
+    /// The bar already shows Claude's usage: Sonu drops the usage and time-left lines (no repeats).
+    private func sonuSkipUsage() {
+        stripClawd.lines = stripClawd.lines.filter { !["5h", "left", "to reset"].contains($0.1) }
+    }
+
     /// What Sonu says, in turns, one short value each (the strip is narrow): usage, time left, week.
     /// At most 5 lines in all; battery stays in his mood (drowsy, ⚡), not in the rotation.
     static func sonuLines(_ l: PlanLimits, stale: Bool, now: Date) -> [(String, String, NSColor)] {
@@ -498,6 +503,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let took = s.work.steps.first.map { Notifier.duration((s.doneAt ?? now).timeIntervalSince($0.at)) }
             let note = !inTerminal && justDone && s.doneAt != finishedDismissed && s.permission == nil && s.question == nil
                 ? "Finished ✓" + (took.map { " · took \($0)" } ?? "") : nil
+            sonuSkipUsage()   // Claude's bar has the 5h meter and reset time
             touchBarController.show(.claude(.init(look: look, tool: s.tool, turnStart: s.turnStart,
                                                   permission: s.permission, limits: limits, work: s.work,
                                                   question: s.question, inClaudeApp: inTerminal, note: note,
@@ -540,7 +546,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             battery: conditions.battery)
         // Claude's chip on the bar carries the usage %: the strip Clawd drops its own, so it shows once.
         // Claude's chip on the bar shows the usage: Sonu skips it, so it shows once.
-        if state.claude != nil { stripClawd.lines = stripClawd.lines.filter { $0.1 != "5h" } }
+        // Claude's chip or the home bar already shows the usage: Sonu doesn't repeat it.
+        if state.claude != nil || state.pack == nil { sonuSkipUsage() }
         touchBarController.show(.everyday(state))
         restoreStrip()
     }
