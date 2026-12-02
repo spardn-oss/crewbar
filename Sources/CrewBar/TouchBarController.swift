@@ -524,7 +524,10 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
             for v in packRow.arrangedSubviews { packRow.removeArrangedSubview(v); v.removeFromSuperview() }
             packName.stringValue = pack.name
             packRow.addArrangedSubview(packName)
-            packRow.addArrangedSubview(spacer())
+            // A video bar's seek dial stretches into the free room instead of an empty gap.
+            let hasDial = pack.buttons.contains { if case .seek = $0.action { return true }; return false } && !packFlipped
+            if !hasDial { packRow.addArrangedSubview(spacer()) }
+            packRow.distribution = .fill   // spare room goes to the stretchiest view: the dial, or the spacer
             packButtons = (packFlipped ? pack.page2 ?? pack.buttons : pack.buttons).map { spec -> NSView in
                 if case let .seek(back, fwd, secs) = spec.action {
                     let d = SeekDial(back: back, fwd: fwd, secs: secs)

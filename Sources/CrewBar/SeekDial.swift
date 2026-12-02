@@ -7,7 +7,7 @@ import AppKit
 /// It only presses keys the player already has (YouTube j / l, the arrows elsewhere), so it
 /// works on every site and app the video pack covers.
 final class SeekDial: NSView {
-    static let width: CGFloat = 180   // the room the −10 / +10 and volume buttons had, with YouTube's Next still fitting
+    static let width: CGFloat = 150   // its smallest; it stretches into whatever room the row has
     /// The mode stays the same from one video to the next.
     private static var speedMode = false
 
@@ -27,6 +27,7 @@ final class SeekDial: NSView {
         super.init(frame: NSRect(x: 0, y: 0, width: Self.width, height: 30))
         allowedTouchTypes = [.direct]
         wantsLayer = true
+        setContentHuggingPriority(.init(1), for: .horizontal)   // takes any free room in the row
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
     deinit { [holdTimer, spin, repeatT].forEach { $0?.invalidate() } }
@@ -71,7 +72,7 @@ final class SeekDial: NSView {
         let now = CACurrentMediaTime(), dx = x - lx
         lastX = x
         if Self.speedMode {
-            push = max(-Self.width / 2 + 10, min(Self.width / 2 - 10, x - startX))
+            push = max(-bounds.width / 2 + 10, min(bounds.width / 2 - 10, x - startX))
         } else {
             vel = dx / CGFloat(max(0.008, now - lastT)) / 60   // points per frame at 60 fps
             turn(dx)
@@ -119,7 +120,7 @@ final class SeekDial: NSView {
             guard let self = self, abs(self.push) > 10 else { return }
             let now = CACurrentMediaTime()
             guard now >= next else { return }
-            let edge = Self.width / 2 - 10
+            let edge = self.bounds.width / 2 - 10
             let rate: Double = abs(self.push) > edge * 0.75 ? 8 : abs(self.push) > edge * 0.4 ? 4 : 2
             next = now + 1 / rate
             self.step(self.push > 0)
