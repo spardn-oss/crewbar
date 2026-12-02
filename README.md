@@ -17,7 +17,7 @@ Prefer a file? Get `CrewBar-x.y.z.pkg` from [Releases](https://github.com/spardn
 
 **Windows 10 / 11:** run `CrewBar-Setup-x.y.z.exe` from [Releases](https://github.com/spardn-oss/crewbar/releases/latest). If Windows says it protected your PC, choose More info → Run anyway.
 
-With a Touch Bar the crew lives there; on other Macs it floats above the Dock, and on Windows above the taskbar. Needs [Claude Code](https://docs.anthropic.com/en/docs/claude-code). Everything installs for you only, with no admin password; your Claude Code settings are backed up before CrewBar adds its hooks.
+With a Touch Bar the crew lives there; on other Macs it floats above the Dock, and on Windows above the taskbar. [Claude Code](https://docs.anthropic.com/en/docs/claude-code) is optional: without it you still get the crew, Sonu, the video dial, app buttons, weather and messengers; with it, the bar follows your sessions too. Everything installs for you only, with no admin password, and your Claude Code settings are backed up before CrewBar adds its hooks.
 
 ## What it does
 

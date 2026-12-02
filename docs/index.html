@@ -52,6 +52,7 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
+    {"@type": "Question", "name": "Do I need Claude Code to use CrewBar?", "acceptedAnswer": {"@type": "Answer", "text": "No. Without it you still get the crew, Sonu, the video dial, app buttons, weather and messengers. Install Claude Code later and run the installer again to connect it."}},
     {"@type": "Question", "name": "Does CrewBar need a MacBook with a Touch Bar?", "acceptedAnswer": {"@type": "Answer", "text": "No. Any Mac with macOS 12 or later works, and so do Windows 10 and 11."}},
     {"@type": "Question", "name": "Where do CrewBar's Claude Code usage numbers come from?", "acceptedAnswer": {"@type": "Answer", "text": "From Claude Code's own status line, on Pro and Max plans. The installer adds a small relay; a status line you already have keeps working."}},
     {"@type": "Question", "name": "How do I get notified when Claude Code finishes?", "acceptedAnswer": {"@type": "Answer", "text": "Install CrewBar and turn on Notifications in Settings. You get one when a task that took longer than 20 seconds finishes, and one whenever Claude needs your permission or asks a question."}},
@@ -160,6 +161,9 @@ header .links a:hover{color:var(--fg)}
 .cmdrow{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
 .cmdrow .cmd{margin-top:0;flex:1 1 320px;min-width:0}
 .btn.copy{padding:10px 20px}
+.hero-cmd{margin:22px auto 0;width:min(640px,100%);display:grid;gap:8px}
+.hero-cmd .cmd{background:var(--ink);color:var(--on-ink);text-align:left;font-size:.82rem;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(238,240,245,.08)}
+.hero-cmd .hint{font-size:.88rem;color:var(--muted)}
 /* sections */
 section{padding-block:88px}
 section .lead{color:var(--fg2);font-size:1.1rem;max-width:40rem;margin-top:14px}
@@ -218,11 +222,15 @@ footer a{color:var(--fg2)}
     <h1>Watch Claude Code work. <em>Stay in your flow.</em></h1>
     <p class="sub">A small bar on your screen shows what Claude Code is doing, how much of your plan is left, and lets you answer it without switching windows.</p>
     <div class="cta">
-      <a class="btn primary" id="dl-main" href="#install-mac">
+      <a class="btn primary" id="dl-main" href="https://github.com/spardn-oss/crewbar/releases/download/v1.17.0/CrewBar-1.17.0.pkg">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19h14"/></svg>
-        <span id="dl-label">Install on Mac</span>
+        <span id="dl-label">Download for Mac</span>
       </a>
       <a class="btn ghost" href="#download">Other downloads</a>
+    </div>
+    <div class="hero-cmd" id="hero-mac">
+      <div class="cmdrow"><code class="cmd" id="hero-cmd">curl -fsSL https://raw.githubusercontent.com/spardn-oss/crewbar/main/get.sh | bash</code><button class="btn primary copy" type="button" data-copy="hero-cmd">Copy</button></div>
+      <p class="hint">Or paste this in Terminal (⌘ Space → Terminal). No security popup.</p>
     </div>
   </div>
   <div class="wrap stage">
@@ -315,11 +323,11 @@ footer a{color:var(--fg2)}
 <section id="download">
   <div class="wrap">
     <h2>Download CrewBar for Mac and Windows</h2>
-    <p class="lead">Needs <a href="https://docs.anthropic.com/en/docs/claude-code">Claude Code</a>. No admin password; your Claude Code settings are backed up first.</p>
+    <p class="lead">No admin password. <a href="https://docs.anthropic.com/en/docs/claude-code">Claude Code</a> is optional: without it you still get the crew, Sonu, the video dial, app buttons, weather and messengers. With it, the bar follows your sessions too (and your settings are backed up first).</p>
     <div class="install" id="install-mac">
       <h3>Mac: paste this in Terminal</h3>
       <p>The quickest way, and macOS won't block it. Open Terminal (⌘ Space, type Terminal), paste, press Return.</p>
-      <div class="cmdrow"><code class="cmd" id="mac-cmd">curl -fsSL https://raw.githubusercontent.com/spardn-oss/crewbar/main/get.sh | bash</code><button class="btn primary copy" id="copy-cmd" type="button">Copy</button></div>
+      <div class="cmdrow"><code class="cmd" id="mac-cmd">curl -fsSL https://raw.githubusercontent.com/spardn-oss/crewbar/main/get.sh | bash</code><button class="btn primary copy" type="button" data-copy="mac-cmd">Copy</button></div>
       <p class="note">Prefer a file? Get <a href="https://github.com/spardn-oss/crewbar/releases/download/v1.17.0/CrewBar-1.17.0.pkg">CrewBar-1.17.0.pkg</a>. If macOS says it's from an unidentified developer, right-click the file and choose Open, or go to System Settings → Privacy &amp; Security → Open Anyway. <a href="https://github.com/spardn-oss/crewbar/releases">All versions</a></p>
     </div>
     <div class="platforms">
@@ -360,6 +368,7 @@ footer a{color:var(--fg2)}
   <div class="wrap">
     <h2>Questions</h2>
     <div class="faq">
+      <details><summary>Do I need Claude Code?</summary><p>No. Without it you still get the crew, Sonu, the video dial, app buttons, weather and messengers. Install Claude Code later and run the installer again to connect it.</p></details>
       <details><summary>Does it need a MacBook with a Touch Bar?</summary><p>No. Any Mac with macOS 12 or later works, and so do Windows 10 and 11.</p></details>
       <details><summary>Where do the usage numbers come from?</summary><p>From Claude Code's own status line, on Pro and Max plans. The installer adds a small relay; a status line you already have keeps working.</p></details>
       <details><summary>How do I get notified when Claude Code finishes?</summary><p>Install CrewBar and turn on Notifications in Settings. You get one when a task that took longer than 20 seconds finishes, and one whenever Claude needs your permission or asks a question.</p></details>
@@ -392,20 +401,19 @@ function fadeTo(el, apply) {
     if (el.tagName === 'IMG' && !el.complete) el.addEventListener('load', done, { once: true }); else requestAnimationFrame(done);
   }, 180);
 }
-// Copy the Mac one-line install.
-(function () {
-  var b = document.getElementById('copy-cmd'), c = document.getElementById('mac-cmd');
-  function select() { var r = document.createRange(); r.selectNodeContents(c); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+// Copy buttons for the one-line Mac install (clipboard needs the click; otherwise the text is selected).
+document.querySelectorAll('[data-copy]').forEach(function (b) {
+  var c = document.getElementById(b.dataset.copy);
+  function select() { var r = document.createRange(); r.selectNodeContents(c); var s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Press ⌘C'; }
   b.addEventListener('click', function () {
     var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1600); };
-    if (navigator.clipboard) navigator.clipboard.writeText(c.textContent).then(done, function () { select(); b.textContent = 'Press ⌘C'; });
-    else { select(); b.textContent = 'Press ⌘C'; }
+    if (navigator.clipboard) navigator.clipboard.writeText(c.textContent).then(done, select); else select();
   });
-})();
+});
 // The main button offers the right file for this computer.
 (function () {
   var ua = navigator.userAgent, a = document.getElementById('dl-main'), l = document.getElementById('dl-label');
-  if (/Windows/i.test(ua)) { a.href = 'https://github.com/spardn-oss/crewbar/releases/download/v1.17.0/CrewBar-Setup-1.17.0.exe'; l.textContent = 'Download for Windows'; }
+  if (/Windows/i.test(ua)) { a.href = 'https://github.com/spardn-oss/crewbar/releases/download/v1.17.0/CrewBar-Setup-1.17.0.exe'; l.textContent = 'Download for Windows'; document.getElementById('hero-mac').hidden = true; }
   else if (!/Mac/i.test(ua)) { a.href = '#download'; l.textContent = 'See downloads'; }
 })();
 

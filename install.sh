@@ -20,7 +20,7 @@ if [ ! -d "$APP_SRC" ]; then
 fi
 
 echo "Installing app to $APP_DEST"
-mkdir -p "$HOME/Applications" "$DIR" "$HOME/.claude"
+mkdir -p "$HOME/Applications" "$DIR"
 AGENT="$HOME/Library/LaunchAgents/dev.crewbar.app.plist"
 launchctl bootout "gui/$(id -u)/dev.crewbar.app" 2>/dev/null || true
 pkill -x CrewBar 2>/dev/null && sleep 1 || true
@@ -74,6 +74,10 @@ SH
   echo "Added a 'claude' command (~/.local/bin/claude) that runs the Claude app's Claude Code"
 fi
 
+# Claude Code is optional: without it the crew, the video dial, weather and messengers still work.
+if [ -d "$HOME/.claude" ] || command -v claude >/dev/null 2>&1 || [ -d "$HOME/Library/Application Support/Claude/claude-code" ]; then
+HAS_CLAUDE=1
+mkdir -p "$HOME/.claude"
 # Keep the first backup: it's the settings from before CrewBar ever touched them.
 if [ -f "$SETTINGS" ] && [ ! -f "$SETTINGS.crewbar-backup" ]; then
   cp "$SETTINGS" "$SETTINGS.crewbar-backup"
@@ -120,6 +124,11 @@ with open(tmp, "w") as f:
 os.replace(tmp, settings_path)
 print("  hooks registered")
 PY
+else
+HAS_CLAUDE=0
+echo "Claude Code not found: skipping its hooks. The crew, video dial, weather and messengers still work."
+echo "  Install Claude Code later and run this installer again to connect it."
+fi
 
 echo
 # Start at login, and come back by itself after a crash or a config change
@@ -149,4 +158,5 @@ echo
 echo "First run:"
 echo "  • macOS asks for Accessibility access (needed to press keys in your"
 echo "    terminal). Approve it in System Settings → Privacy & Security."
-echo "  • Start 'claude' in your terminal and say hi to Clawd."
+[ "$HAS_CLAUDE" = 1 ] && echo "  • Start 'claude' in your terminal and say hi to Clawd."
+true
