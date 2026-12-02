@@ -91,8 +91,6 @@ struct AppPack: Equatable {
         var b: [Button] = [
             Button(title: "", symbol: "", action: .seek(back: back, fwd: fwd, secs: native ? 5 : 10)),
             Button(title: "", symbol: "playpause.fill", action: .media(.playPause), tint: "#e0805c"),
-            Button(title: "", symbol: "speaker.wave.1.fill", action: .media(.volumeDown)),
-            Button(title: "", symbol: "speaker.wave.3.fill", action: .media(.volumeUp)),
             Button(title: "", symbol: "arrow.up.left.and.arrow.down.right", action: .keys(full)),
         ]
         if name == "Netflix" { b.append(Button(title: "Skip intro", symbol: "forward.end.fill", action: .keys("s"))) }

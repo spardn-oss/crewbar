@@ -7,7 +7,7 @@ import AppKit
 /// It only presses keys the player already has (YouTube j / l, the arrows elsewhere), so it
 /// works on every site and app the video pack covers.
 final class SeekDial: NSView {
-    static let width: CGFloat = 132
+    static let width: CGFloat = 180   // the room the −10 / +10 and volume buttons had, with YouTube's Next still fitting
     /// The mode stays the same from one video to the next.
     private static var speedMode = false
 
