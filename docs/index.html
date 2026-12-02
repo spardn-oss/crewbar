@@ -147,9 +147,6 @@ header .links a:hover{color:var(--fg)}
 .tb-slot{margin:14px auto 0;width:92%;background:#000;border-radius:10px;padding:5px;box-shadow:0 0 40px rgba(43,95,217,.25)}
 .tb-slot img{width:100%;border-radius:6px}
 .story-caption{position:absolute;left:0;right:0;bottom:8vh;text-align:center;font:500 clamp(1.1rem,.8rem + 1vw,1.6rem) var(--body);color:var(--on-ink);padding-inline:20px;text-shadow:0 2px 20px rgba(0,0,0,.6)}
-.story-steps{position:absolute;right:24px;top:50%;transform:translateY(-50%);display:grid;gap:10px}
-.story-steps i{width:6px;height:6px;border-radius:50%;background:rgba(238,240,245,.25)}
-.story-steps i.on{background:var(--lamp)}
 @media (prefers-reduced-motion:reduce){.rig{transform:none!important}}
 /* live demo: the Mac and Windows tabs show their photo with the real strip floating over it */
 .device.scene-bg{background-size:cover;background-position:center;min-height:420px;align-content:end;padding:24px}
@@ -249,7 +246,6 @@ footer a{color:var(--fg2)}
       <div class="tb-slot"><img id="story-bar" src="work.gif" width="1560" height="60" alt="The CrewBar bar on the Touch Bar"></div>
     </div>
     <p class="story-caption" id="story-caption">Most Claude sessions start at a desk like this one.</p>
-    <div class="story-steps" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
   </div>
 </section>
 
@@ -454,8 +450,7 @@ function fadeTo(el, apply) {
 // Scroll story: zoom from the laptop onto the bar and follow one Claude session.
 (function () {
   var sec = document.getElementById('story'), rig = document.getElementById('rig'),
-      bar = document.getElementById('story-bar'), cap = document.getElementById('story-caption'),
-      dots = sec.querySelectorAll('.story-steps i'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      bar = document.getElementById('story-bar'), cap = document.getElementById('story-caption'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var steps = [
     { bar: 'work.gif', text: 'Most Claude sessions start at a desk like this one.' },
     { bar: 'work.gif', text: 'You ask. The bar wakes up and follows every step.' },
@@ -487,7 +482,6 @@ function fadeTo(el, apply) {
     shown = n; var st = steps[n];
     fadeTo(cap, function () { cap.textContent = st.text; });
     if (!bar.src.endsWith(st.bar)) fadeTo(bar, function () { bar.src = st.bar; });
-    dots.forEach(function (d, k) { d.classList.toggle('on', k === n); });
   }
   var queued = false;
   addEventListener('scroll', function () { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; frame(); }); } }, { passive: true });
