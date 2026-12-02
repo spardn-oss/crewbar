@@ -15,7 +15,7 @@ final class CrewButton: NSView {
 
     private let style: Style
     private var title: String
-    private let symbol: String?
+    private var symbol: String?
     private let tint: NSColor?
     private let label = NSTextField(labelWithString: "")
     private let icon = NSImageView()
@@ -85,6 +85,9 @@ final class CrewButton: NSView {
     }
 
     /// Success morph: new colour, icon and text for a moment.
+    /// A new icon (e.g. play ↔ pause as the video changes).
+    func setSymbol(_ s: String) { guard s != symbol else { return }; symbol = s; reset() }
+
     func flash(_ text: String, symbol: String = "checkmark", color: NSColor = okGreen) {
         flashing = true
         layer?.removeAnimation(forKey: "glow")

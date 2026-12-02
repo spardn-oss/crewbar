@@ -88,9 +88,9 @@ enum SelfTest {
         precondition(AppPack.match(bundleID: "com.google.Chrome", title: "Instagram")?.kind == .instagram)
         precondition(AppPack.settings.buttons.contains { if case .open(let u) = $0.action { return URL(string: u) != nil }; return false })
         let netflix = AppPack.match(bundleID: "com.google.Chrome", title: "Netflix")!
-        precondition(netflix.kind == .video && netflix.mood == .watching, "Netflix: the app's own bar, Mochi on the strip")
+        precondition(netflix.buttons.contains { $0.action == .keys("s") }, "Netflix has skip intro")
         let yt = AppPack.match(bundleID: "com.google.Chrome", title: "YouTube")!
-        precondition(yt.kind == .video && yt.buttons.isEmpty, "video: the app's own bar")
+        precondition(yt.buttons.first?.action == .seek(back: "j", fwd: "l", secs: 10), "YouTube seeks 10 s with j / l on the dial")
 
         // Meetings: heads-up at 10 and 1 min; the join link is found in notes.
         let m0 = Date()
@@ -101,10 +101,13 @@ enum SelfTest {
         precondition(Meetings.link(url: URL(string: "https://evilzoom.us/x"), text: "") == nil && Meetings.link(url: URL(string: "file:///etc/x"), text: "") == nil)
         precondition(Meetings.link(url: nil, text: "https://us02web.zoom.us/j/1")?.host == "us02web.zoom.us")
         precondition(AppPack.excel.page2?.count == 13 && AppPack.excel.buttons.first?.action == .flip)
+        precondition(SeekDial.clock(760) == "12:40" && SeekDial.clock(3725) == "1:02:05" && SeekDial.clock(-3) == "0:00")
+        precondition(VideoBridge.supports("com.google.Chrome") && VideoBridge.supports("com.apple.QuickTimePlayerX") && !VideoBridge.supports("org.videolan.vlc"))
         // Every built-in shortcut parses; junk doesn't.
         let packs = [AppPack.excel, AppPack.outlook, AppPack.whatsapp, AppPack.teams, AppPack.settings, AppPack.instagram, AppPack.sheets, AppPack.gmail, AppPack.auto(name: "x", browser: true, logo: nil), AppPack.auto(name: "x", browser: false, logo: nil), netflix, yt, AppPack.video(name: "VLC", native: true)]
         for pack in packs { for b in pack.buttons + (pack.page2 ?? []) {
             if case .keys(let k) = b.action { precondition(KeySender.parse(k) != nil, "unparsed shortcut \(k) in \(pack.name)") }
+            if case let .seek(bk, fw, _) = b.action { precondition(KeySender.parse(bk) != nil && KeySender.parse(fw) != nil, "unparsed seek key in \(pack.name)") }
         } }
         precondition(KeySender.parse("cmd+shift+t").map { $0.0 == 17 && $0.1.contains(.maskCommand) && $0.1.contains(.maskShift) } == true)
         precondition(KeySender.parse("cmd+nope") == nil && KeySender.parse("a+b") == nil)

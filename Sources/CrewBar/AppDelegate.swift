@@ -436,9 +436,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let claudeLook = sessions.shown.map { Sessions.look($0.session, now: now, sleepAfterMinutes: config.sleepMinutes) }
         let busy: Set<ClawdView.Mood> = [.thinking, .researching, .editing, .running, .skills, .agents, .compacting]
         let claudeBusy = claudeLook.flatMap { busy.contains($0.mood) ? $0.mood : nil }
-        // A video in front: its app keeps its own bar (scrubber and all); the strip Clawd watches along.
-        let videoFront = AppPack.match(bundleID: frontBundleID, title: browserTitle, host: siteHost, enabled: config.enabledPacks)?.kind == .video
-        stripClawd.mood = Everyday.mood(base: claudeBusy ?? (videoFront ? .watching : nil), conditions, now: now)
+        stripClawd.mood = Everyday.mood(base: claudeBusy, conditions, now: now)
         stripClawd.focusLeft = Everyday.focusLeft(conditions, now: now)
         let liveNow = planLimits.current(at: now)
         stripClawd.stripPercent = liveNow.fiveHour.map { w in
@@ -496,7 +494,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if sessions.isEmpty { usageTracker.stop() }
 
         // 2. An app pack, the home bar, or a Claude alert when there's no Control Strip to show it.
-        let pack = packHere?.kind == .video ? nil : packHere   // video: the app's own bar (see the strip Clawd above)
+        let pack = packHere
         log.debug("front \(self.frontBundleID, privacy: .public) pack \(pack?.name ?? "-", privacy: .public)")
         let alertNeedsBar = claudeAlert != nil && !stripActive
         // The desktop (Finder in front, no Finder window): the cast lives on the bar.
