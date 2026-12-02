@@ -39,7 +39,7 @@ final class SeekDial: NSView {
         for site in sites { for sep in [" | ", " - ", " – ", " · "] where p.hasSuffix(sep + site) { p = String(p.dropLast(sep.count + site.count)) } }
         p = p.trimmingCharacters(in: .whitespaces)
         if p.hasPrefix("("), let close = p.firstIndex(of: ")") { p = String(p[p.index(after: close)...]).trimmingCharacters(in: .whitespaces) }   // "(3) Title"
-        return p.isEmpty || sites.contains(p) ? (nowPlaying?.isEmpty == false ? nowPlaying : nil) : p
+        return p.isEmpty || sites.contains(p) ? nil : p   // only a site's name: nothing worth showing
     }
     /// Read again shortly (after play/pause or full screen was pressed).
     func refreshSoon() { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.refresh() } }
@@ -273,7 +273,8 @@ final class SeekDial: NSView {
         let left: CGFloat = info ? (bounds.width * 0.38).rounded() : 0
         if info, let v = video, let cur = now {
             let speed = abs(v.rate - 1) > 0.01 ? String(format: " · %g×", v.rate) : ""
-            text(Self.showName(nowPlaying: v.title, page: pageTitle()) ?? (v.paused ? "Paused" : "Playing"), x: 7, y: 3, width: left - 10, size: 10, color: .white, weight: .semibold)
+            // The show's name, or (when the player gives only the site's name) the time left.
+            text(Self.showName(nowPlaying: v.title, page: pageTitle()) ?? Self.clock(v.duration - cur) + " left", x: 7, y: 3, width: left - 10, size: 10, color: .white, weight: .semibold)
             text(Self.clock(cur) + " / " + Self.clock(v.duration) + speed, x: 7, y: 16, width: left - 10, size: 9,
                  color: target != nil ? Self.accent : NSColor(white: 0.62, alpha: 1), weight: .medium, mono: true)
             NSColor(white: 0.2, alpha: 1).setFill()

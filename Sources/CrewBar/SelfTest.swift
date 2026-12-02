@@ -106,7 +106,7 @@ enum SelfTest {
         precondition(SeekDial.showName(nowPlaying: "Netflix", page: "Stranger Things | Netflix - Google Chrome") == "Stranger Things")
         precondition(SeekDial.showName(nowPlaying: "Lofi beats", page: "x") == "Lofi beats")
         precondition(SeekDial.showName(nowPlaying: "", page: "(3) Big Talk - YouTube - Google Chrome") == "Big Talk")
-        precondition(SeekDial.showName(nowPlaying: "Netflix", page: "Netflix") == "Netflix")
+        precondition(SeekDial.showName(nowPlaying: "Netflix", page: "Netflix") == nil, "only the site's name: show the time left instead")
         // Every built-in shortcut parses; junk doesn't.
         let packs = [AppPack.excel, AppPack.outlook, AppPack.whatsapp, AppPack.teams, AppPack.settings, AppPack.instagram, AppPack.sheets, AppPack.gmail, AppPack.auto(name: "x", browser: true, logo: nil), AppPack.auto(name: "x", browser: false, logo: nil), netflix, yt, AppPack.video(name: "VLC", native: true)]
         for pack in packs { for b in pack.buttons + (pack.page2 ?? []) {

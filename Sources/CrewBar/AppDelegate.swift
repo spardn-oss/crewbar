@@ -523,7 +523,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             claude: config.claudeEverywhere && active && pack != nil ? claudeLook : nil,
             claudeName: s0.map { Sessions.title(of: $0, now: now) },
             battery: conditions.battery)
-        // Not tied to the strip item, so the strip Clawd (with the %) stays visible next to it.
+        // Claude's chip on the bar carries the usage %: the strip Clawd drops its own, so it shows once.
+        if state.claude != nil { stripClawd.stripPercent = nil }
         touchBarController.show(.everyday(state))
         restoreStrip()
     }

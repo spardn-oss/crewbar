@@ -30,7 +30,14 @@ enum VideoBridge {
     private(set) static var jsOff = false
 
     static func read(_ app: String, done: @escaping (State?) -> Void) {
-        call(read: true, { nowPlaying(app) ?? jsState(app) }, done: done)
+        call(read: true, {
+            guard var s = nowPlaying(app) ?? jsState(app) else { return nil }
+            // Netflix tells macOS only "Netflix": the film's name is on the page (needs the browser setting).
+            if s.title == nil || s.title == "Netflix", !jsOff,
+               let t = script(app, js: "(function(){var e=document.querySelector('[data-uia=\"video-title\"]');return e?e.innerText.replace(/\\n/g,' · '):''})()", qt: ""),
+               !t.isEmpty { s.title = t }
+            return s
+        }, done: done)
     }
 
     static func seek(_ app: String, to t: Double, done: ((Bool) -> Void)? = nil) {
