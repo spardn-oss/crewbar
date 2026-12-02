@@ -306,6 +306,8 @@ to press keys in your terminal when you tap a button.
 
 ## How it works
 
+Building a control that does more than a tap (hold, drag, swipe)? Read [docs/TOUCH.md](docs/TOUCH.md) first.
+
 ```
 claude ──hooks──▶ crewbar-relay.sh ──unix socket──▶ CrewBar.app ──▶ Touch Bar
                                                           │
