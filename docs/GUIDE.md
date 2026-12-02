@@ -10,15 +10,15 @@ Everything CrewBar does, in detail. The short version is the [README](../README.
 
 ## Install
 
-**Mac:** download `CrewBar-x.y.z.pkg` from [Releases](https://github.com/spardn-oss/crewbar/releases/latest) and open it. It installs for you only (no admin password): the app goes to `~/Applications`, your `~/.claude/settings.json` is backed up to `settings.json.crewbar-backup` before CrewBar adds its hooks and status line relay (your own hooks are untouched), and a starter `~/.crewbar/config.json` is written. The package is not notarized: if macOS says it can't check it, open System Settings → Privacy & Security → Open Anyway.
-
-**Mac, one line** (the same install from Terminal):
+**Mac, one line** (recommended: macOS doesn't block it):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/spardn-oss/crewbar/main/get.sh | bash
 ```
 
 Add `CREWBAR_LIVE_USAGE=1` before `bash` for live plan limits (see "Plan limits and tokens").
+
+**Mac, as a file:** download `CrewBar-x.y.z.pkg` from [Releases](https://github.com/spardn-oss/crewbar/releases/latest) and open it. It installs for you only (no admin password): the app goes to `~/Applications`, your `~/.claude/settings.json` is backed up to `settings.json.crewbar-backup` before CrewBar adds its hooks and status line relay (your own hooks are untouched), and a starter `~/.crewbar/config.json` is written. The package is not notarized: if macOS says it's from an unidentified developer, right-click the file and choose Open, or open System Settings → Privacy & Security → Open Anyway.
 
 **Windows:** download `CrewBar-Setup-x.y.z.exe` from [Releases](https://github.com/spardn-oss/crewbar/releases/latest) and run it. It installs for you only, starts with Windows (optional), and connects Claude Code the same way, backing up your settings first. SmartScreen may say "Windows protected your PC": click More info → Run anyway. Uninstall from Settings → Apps.
 

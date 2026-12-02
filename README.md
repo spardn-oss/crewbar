@@ -7,19 +7,17 @@ On a MacBook Pro's Touch Bar, in a strip above the Dock on other Macs, and above
 
 ## Download
 
-| Your computer | Get | Then |
-|---|---|---|
-| Mac with a Touch Bar | [`CrewBar-x.y.z.pkg`](https://github.com/spardn-oss/crewbar/releases/latest) | Open it. The crew moves onto the Touch Bar |
-| Mac without a Touch Bar | the same `.pkg` | The bar floats just above the Dock |
-| Windows 10 / 11 | [`CrewBar-Setup-x.y.z.exe`](https://github.com/spardn-oss/crewbar/releases/latest) | Run it. Sonu sits in the tray, the bar above the taskbar |
-
-Or on a Mac, in Terminal:
+**Mac** (with or without a Touch Bar): paste this in Terminal. It's the quickest way, and macOS won't block it.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/spardn-oss/crewbar/main/get.sh | bash
 ```
 
-Needs [Claude Code](https://docs.anthropic.com/en/docs/claude-code). Everything installs for you only, with no admin password; your Claude Code settings are backed up before CrewBar adds its hooks. The installers aren't signed by Apple or Microsoft, so the first time macOS asks you to allow it in Privacy & Security, and Windows shows "More info → Run anyway".
+Prefer a file? Get `CrewBar-x.y.z.pkg` from [Releases](https://github.com/spardn-oss/crewbar/releases/latest). If macOS says it's from an unidentified developer, right-click the file and choose Open, or go to System Settings → Privacy & Security → Open Anyway.
+
+**Windows 10 / 11:** run `CrewBar-Setup-x.y.z.exe` from [Releases](https://github.com/spardn-oss/crewbar/releases/latest). If Windows says it protected your PC, choose More info → Run anyway.
+
+With a Touch Bar the crew lives there; on other Macs it floats above the Dock, and on Windows above the taskbar. Needs [Claude Code](https://docs.anthropic.com/en/docs/claude-code). Everything installs for you only, with no admin password; your Claude Code settings are backed up before CrewBar adds its hooks.
 
 ## What it does
 
