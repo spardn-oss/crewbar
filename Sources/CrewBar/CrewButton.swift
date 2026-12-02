@@ -173,6 +173,7 @@ final class CrewButton: NSView {
             guard let self = self else { return }
             self.holdTimer = nil
             self.scale(to: 1, spring: true)
+            guard !TouchGate.recent else { return }   // a swipe that began on a hold button never fires it
             self.onTap?()
         }
     }
@@ -259,9 +260,7 @@ enum TouchGate {
     }
     /// The bar's swipe recognizer is running.
     static func swiping() { swipeUntil = CACurrentMediaTime() + 0.35 }
-    static func blocked(_ e: NSEvent) -> Bool {
-        saw(e)
-        let now = CACurrentMediaTime()
-        return now < multiUntil || now < swipeUntil || !e.touches(matching: .touching, in: nil).isEmpty
-    }
+    static func blocked(_ e: NSEvent) -> Bool { saw(e); return recent }
+    /// A second finger or a swipe just now. (No "is any finger still down" check: one stuck touch would block every tap.)
+    static var recent: Bool { let now = CACurrentMediaTime(); return now < multiUntil || now < swipeUntil }
 }
