@@ -23,8 +23,8 @@ final class SonuView: NSView {
     private var lastTap: CFTimeInterval = 0, startX: CGFloat = 0, dragX: CGFloat = 0, dragging = false, held = false
     private var look: CGFloat = 0, lookUntil: CFTimeInterval = 0, blinkAt: CFTimeInterval = 0
 
-    // The Control Strip gives an item little room (~70 pt in all): Sonu plus one short value.
-    static let petWidth: CGFloat = 30, textWidth: CGFloat = 42
+    // The Control Strip caps an item at ~58 pt (measured on the bar): Sonu plus one short value.
+    static let petWidth: CGFloat = 25, textWidth: CGFloat = 33
     override var intrinsicContentSize: NSSize { NSSize(width: Self.petWidth + (lines.isEmpty ? 4 : Self.textWidth), height: 30) }
     override var isFlipped: Bool { true }
     override init(frame: NSRect) { super.init(frame: frame); allowedTouchTypes = [.direct] }
@@ -120,7 +120,7 @@ final class SonuView: NSView {
         }
 
         NSGraphicsContext.saveGraphicsState()
-        let k = bounds.height / 290   // a touch bigger; centred in his slot
+        let k = bounds.height / 310   // fits the curl in; centred in his slot
         var lift = sin(t * 1.6) * 3, rot = 0.0, sx = 1 + sin(t * 2) * 0.012
         if m == "work" { lift = -14 + sin(t * 2.4) * 5 }
         if m == "done" { lift = -abs(sin(t * 6)) * 18 }
@@ -128,7 +128,7 @@ final class SonuView: NSView {
         if m == "spin" { rot = (1 - (reactUntil - t) / 0.9) * 360 }
         if m == "drift" || m == "night" { rot = -80; lift = -58 + sin(t * 1.1) * 6 }
         let tr = NSAffineTransform()
-        tr.translateX(by: dragX + (Self.petWidth - 240 * bounds.height / 290) / 2, yBy: -2)
+        tr.translateX(by: dragX + (Self.petWidth - 240 * bounds.height / 310) / 2, yBy: 0.5)
         tr.scale(by: k)
         tr.translateX(by: 0, yBy: CGFloat(lift))
         tr.translateX(by: 120, yBy: 240); tr.rotate(byDegrees: CGFloat(rot)); tr.translateX(by: -120, yBy: -240)
@@ -228,9 +228,9 @@ final class SonuView: NSView {
         let (top, bottom, color) = lines[idx % lines.count]
         // Fade over the first 0.25 s of each line.
         let a = CGFloat(min(1, (t - lineAt) / 0.25))
-        let x = Self.petWidth + 3, w = bounds.width - x - 2
+        let x = Self.petWidth + 1, w = bounds.width - x - 1
         let p = NSMutableParagraphStyle(); p.lineBreakMode = .byTruncatingTail
-        NSAttributedString(string: top, attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold),
+        NSAttributedString(string: top, attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .semibold),
                                                      .foregroundColor: color.withAlphaComponent(a), .paragraphStyle: p])
             .draw(with: NSRect(x: x, y: 2, width: w, height: 14), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
         NSAttributedString(string: bottom, attributes: [.font: NSFont.systemFont(ofSize: 8, weight: .medium),
