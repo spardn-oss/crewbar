@@ -126,6 +126,8 @@ header .links a:hover{color:var(--fg)}
 .device[data-where="win"]{background:linear-gradient(170deg,#1b2a48,#3d5688);padding-bottom:56px;position:relative}
 .device[data-where="win"]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:rgba(20,24,36,.9);border-radius:0 0 18px 18px}
 .device[data-where="mac"] img,.device[data-where="win"] img{max-width:760px}
+.device.photo{padding:0;background:none;box-shadow:none}
+.device.photo img{background:none;padding:0;border-radius:18px;max-width:none}
 .caption{margin-top:12px;color:var(--fg2);min-height:1.6em}
 /* sections */
 section{padding-block:88px}
@@ -211,7 +213,7 @@ footer a{color:var(--fg2)}
       <button type="button" data-where="win" aria-pressed="false">Windows</button>
     </div>
     <div class="device" id="device" data-where="tb">
-      <img id="live-img" src="real-touchbar.png" width="1970" height="122" alt="">
+      <img id="live-img" src="life-touchbar.jpg" width="1230" height="692" alt="">
     </div>
     <p class="caption" id="live-caption" aria-live="polite"></p>
     <div class="states" role="group" aria-label="What the bar shows" id="states"></div>
@@ -347,7 +349,7 @@ footer a{color:var(--fg2)}
 // See it live: real captures; Touch Bar states cycle on their own until someone picks one.
 (function () {
   var where = {
-    tb: { src: 'real-touchbar.png', w: 1970, h: 122, alt: 'The real Touch Bar while Claude runs make: Clawd, the work map, the step and 5-hour usage', cap: 'On the Touch Bar: Clawd, the work map, the step in hand and your 5-hour usage, with the pet in the Control Strip.' },
+    tb: { src: 'life-touchbar.jpg', w: 1230, h: 692, alt: 'A MacBook Pro on a wooden desk with CrewBar on its Touch Bar: Clawd, the work map, Launch demo and the 5-hour usage', cap: 'On the Touch Bar: Clawd, the work map, the step in hand and your 5-hour usage. Pick a state below for a close-up.', photo: true },
     mac: { src: 'real-mac-strip.png', w: 1224, h: 95, alt: 'The real floating strip on a Mac without a Touch Bar while Claude works', cap: 'On a Mac without a Touch Bar: the same bar floats above the Dock, with Sonu at the end.' },
     win: { src: 'real-windows-strip.png', w: 1100, h: 100, alt: 'The real Windows strip asking to allow a command, with Allow once, Always and Reject', cap: 'On Windows: above the taskbar. Here Claude asks to run a command, and one click answers.' }
   };
@@ -369,7 +371,7 @@ footer a{color:var(--fg2)}
   ];
   var img = document.getElementById('live-img'), cap = document.getElementById('live-caption'),
       dev = document.getElementById('device'), box = document.getElementById('states'), timer = null, i = -1;
-  function show(src, w, h, alt, text) { img.src = src; img.width = w; img.height = h; img.alt = alt; cap.textContent = text; }
+  function show(src, w, h, alt, text, photo) { img.src = src; img.width = w; img.height = h; img.alt = alt; cap.textContent = text; dev.classList.toggle('photo', !!photo); }
   function pick(n) {
     i = n; var st = states[n];
     show(st[1], st[2], st[3], st[0] + ': ' + st[4], st[4]);
@@ -380,19 +382,23 @@ footer a{color:var(--fg2)}
     b.addEventListener('click', function () { stop(); pick(n); });
     box.appendChild(b);
   });
-  function stop() { if (timer) { clearInterval(timer); timer = null; } }
+  var touched = false;
+  function stop() { touched = true; if (timer) { clearInterval(timer); timer = null; } }
   document.querySelectorAll('.seg button').forEach(function (b) {
     b.addEventListener('click', function () {
       stop();
       document.querySelectorAll('.seg button').forEach(function (o) { o.setAttribute('aria-pressed', o === b); });
       var k = b.dataset.where, p = where[k]; dev.dataset.where = k;
       box.hidden = k !== 'tb';
-      if (k === 'tb') pick(0); else show(p.src, p.w, p.h, p.alt, p.cap);
+      show(p.src, p.w, p.h, p.alt, p.cap, p.photo);
     });
   });
-  show(where.tb.src, where.tb.w, where.tb.h, where.tb.alt, where.tb.cap);
+  show(where.tb.src, where.tb.w, where.tb.h, where.tb.alt, where.tb.cap, true);
+  // The photo stays up for a moment first; once someone picks anything, nothing moves by itself.
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
-    timer = setInterval(function () { pick((i + 1) % states.length); }, 4000);
+    setTimeout(function () {
+      if (!touched) timer = setInterval(function () { pick((i + 1) % states.length); }, 4000);
+    }, 8000);
 })();
 </script>
 </body>
