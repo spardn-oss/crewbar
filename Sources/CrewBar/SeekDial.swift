@@ -102,7 +102,10 @@ final class SeekDial: NSView {
     override func mouseDragged(with event: NSEvent) { move(convert(event.locationInWindow, from: nil).x) }
     override func mouseUp(with event: NSEvent) { end(convert(event.locationInWindow, from: nil).x) }
 
+    private var hinted = false
     private func begin(_ x: CGFloat) {
+        // The browser's setting is off: say where to turn it on (once), the dial still jumps meanwhile.
+        if VideoBridge.jsOff, !hinted { hinted = true; flash("View › Developer › Allow JS from Apple Events") }
         if spin != nil { spin?.invalidate(); spin = nil; finishScrub() }   // a new touch stops a flick where it is
         lastX = x; startX = x; lastT = CACurrentMediaTime(); vel = 0; total = 0; moved = false
         holdTimer?.invalidate()

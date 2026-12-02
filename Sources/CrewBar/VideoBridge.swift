@@ -44,6 +44,8 @@ enum VideoBridge {
     // One call at a time (main thread): a slow browser can't pile calls up. Reads are dropped
     // while one is out; for seeks only the newest waits.
     private static var busy = false
+    /// The browser said its "Allow JavaScript from Apple Events" setting is off (Chrome error 12).
+    private(set) static var jsOff = false
     private static var waiting: (() -> Void)?
 
     /// Our own fixed scripts with numbers only, never text from a page.
@@ -67,6 +69,7 @@ enum VideoBridge {
             let out = NSAppleScript(source: "with timeout of 2 seconds\n" + source + "\nend timeout")?.executeAndReturnError(&err).stringValue
             DispatchQueue.main.async {
                 busy = false
+                if let e = err { if (e[NSAppleScript.errorMessage] as? String)?.contains("JavaScript") == true { jsOff = true } } else { jsOff = false }
                 done(err == nil ? out : nil)
                 if let next = waiting { waiting = nil; next() }
             }
