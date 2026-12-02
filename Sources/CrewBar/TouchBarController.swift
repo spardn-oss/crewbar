@@ -484,6 +484,8 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         goButton.onTap = { [weak self] in self?.onOpenTerminal?() }
         ignoreButton.onTap = { [weak self] in self?.onIgnorePrompt?() }
         for v in [askNow, ignoreButton, goButton] as [NSView] { askRow.addArrangedSubview(v) }
+        // The prompt text gives way first; the two buttons are never dropped for lack of room.
+        for b in [ignoreButton, goButton] { askRow.setVisibilityPriority(.mustHold, for: b); b.setContentCompressionResistancePriority(.required, for: .horizontal) }
 
         questionLabel.font = .systemFont(ofSize: 12, weight: .medium)
         questionLabel.textColor = .white
