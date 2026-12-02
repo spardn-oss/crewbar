@@ -134,7 +134,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         touchBarController.onOpenTerminal = { [weak self] in self?.openTerminal() }
         touchBarController.onIgnorePrompt = { [weak self] in
             guard let self = self, let shown = self.sessions.shown else { return }
-            self.ignoredPrompt = Self.promptKey(shown.id, shown.session.permission)
+            if shown.session.permission != nil {
+                self.ignoredPrompt = Self.promptKey(shown.id, shown.session.permission)
+            } else {   // Close on "Finished ✓": that finish is seen
+                self.finishedDismissed = shown.session.doneAt
+                self.finishedShowing = false
+            }
             self.refresh()
         }
         touchBarController.onToggleFocus = { [weak self] in self?.toggleFocus() }

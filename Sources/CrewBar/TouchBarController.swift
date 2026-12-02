@@ -137,6 +137,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
     private let askNow = NowView(frame: .zero)
     private let goButton = CrewButton(title: "Go to Claude", symbol: "arrow.uturn.backward", style: .primary)
     private let ignoreButton = CrewButton(title: "Ignore", symbol: "eye.slash", style: .chip, tight: true)
+    private var ignoreWord = "Ignore"
     private let backButton = CrewButton(title: "map", symbol: "chevron.left", style: .chip, tight: true)
     private var logChips: [CrewButton] = []
     private var showingLog = false
@@ -205,7 +206,10 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
                           bottom: c.permission.map { "Needs you: " + Self.shortPrompt($0) } ?? c.note ?? "Needs you",
                           busy: c.permission != nil)
             goButton.glowing = c.permission != nil
-            ignoreButton.isHidden = c.permission == nil
+            // Ignore a waiting prompt; Close a "Finished ✓" bar.
+            ignoreButton.isHidden = c.permission == nil && c.note == nil
+            let word = c.permission != nil ? "Ignore" : "Close"
+            if word != ignoreWord { ignoreWord = word; ignoreButton.reset(title: word) }
             if showingLog { fillLogRow(c.work) }
             if let q = c.question { fillQuestionRow(q, canAnswer: c.inClaudeApp) }
             skillsAllowed = c.inClaudeApp && !config.minimal
