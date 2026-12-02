@@ -22,6 +22,10 @@ final class SeekDial: NSView {
     private var target: Double?                 // where a scrub is taking it
     private var sentAt: CFTimeInterval = 0
     private var poll: Timer?
+    /// The video's state as read (paused, full screen): the bar's play and full-screen buttons follow it.
+    var onState: ((VideoBridge.State) -> Void)?
+    /// Read again shortly (after play/pause or full screen was pressed).
+    func refreshSoon() { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.refresh() } }
     private var videoApp = ""                   // the app the last read came from
     /// The bridge is usable for the app in front now (not a stale read from another app).
     private var live: Bool { bridgeOK == true && videoApp == app }
@@ -52,7 +56,11 @@ final class SeekDial: NSView {
         poll?.invalidate(); poll = nil
         guard window != nil else { return }
         refresh()
-        poll = Timer.duringTouches(3, repeats: true) { [weak self] _ in self?.refresh() }
+        var tick = 0
+        poll = Timer.duringTouches(1, repeats: true) { [weak self] _ in
+            tick += 1
+            if tick % 3 == 0 { self?.refresh() } else { self?.needsDisplay = true }   // the clock moves every second
+        }
     }
 
     private func refresh() {
@@ -61,7 +69,7 @@ final class SeekDial: NSView {
         guard target == nil else { return }
         VideoBridge.read(a) { [weak self] s in
             guard let self = self, self.target == nil else { return }
-            if let s = s { self.video = s; self.videoAt = CACurrentMediaTime(); self.bridgeOK = true; self.videoApp = a }
+            if let s = s { self.video = s; self.videoAt = CACurrentMediaTime(); self.bridgeOK = true; self.videoApp = a; self.onState?(s) }
             else { self.bridgeOK = false; self.video = nil }
             self.needsDisplay = true
         }
@@ -99,7 +107,7 @@ final class SeekDial: NSView {
         lastX = x; startX = x; lastT = CACurrentMediaTime(); vel = 0; total = 0; moved = false
         holdTimer?.invalidate()
         holdTimer = Timer.duringTouches(0.5, repeats: false) { [weak self] _ in
-            guard let self = self, !self.moved else { return }
+            guard let self = self, !self.moved, !TouchGate.recent else { return }
             self.swallow = true                       // this touch opened / closed the speed bar
             self.speedMode ? self.closeSpeed() : self.openSpeed()
         }
@@ -116,6 +124,7 @@ final class SeekDial: NSView {
 
     private func end(_ x: CGFloat?) {
         holdTimer?.invalidate(); holdTimer = nil
+        if CACurrentMediaTime() - lastT > 0.1 { vel = 0 }   // the finger rested before lifting: no flick
         lastX = nil
         if swallow { swallow = false; return }
         if speedMode {                                   // a tap on a speed
@@ -199,7 +208,7 @@ final class SeekDial: NSView {
             for _ in 0..<abs(steps) { KeySender.press(steps > 0 ? "shift+." : "shift+,") }
             keyRate = r
         } else {
-            flash("Turn on JavaScript from Apple Events")
+            flash(VideoBridge.supports(app) ? "Turn on JavaScript from Apple Events" : "No speed control here")
         }
         needsDisplay = true
     }

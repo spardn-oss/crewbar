@@ -157,7 +157,10 @@ final class MessengerView: NSView {
         needsDisplay = true
     }
 
+    override func touchesBegan(with event: NSEvent) { TouchGate.saw(event) }
+    override func touchesMoved(with event: NSEvent) { TouchGate.saw(event) }
     override func touchesEnded(with event: NSEvent) {
+        guard !TouchGate.blocked(event) else { return }   // a volume swipe over the card never taps Open
         if let p = event.touches(matching: .ended, in: self).first?.location(in: self) { tapped(p) }
     }
     override func mouseUp(with event: NSEvent) { tapped(convert(event.locationInWindow, from: nil)) }

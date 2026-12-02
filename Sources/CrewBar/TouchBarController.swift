@@ -100,6 +100,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
     var onGetLimits: (() -> Void)?
     var onUsageOpened: (() -> Void)?
     private var packButtons: [NSView] = []
+    private weak var packDial: SeekDial?
     private var packAlert = CrewButton(title: "", style: .primary)
     private let fiveHourMeter = LimitMeterView(title: "5h", wide: false)
     private let weeklyMeter = LimitMeterView(title: "week", wide: false)
@@ -488,8 +489,8 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         goButton.onTap = { [weak self] in self?.onOpenTerminal?() }
         ignoreButton.onTap = { [weak self] in self?.onIgnorePrompt?() }
         for v in [askNow, ignoreButton, goButton] as [NSView] { askRow.addArrangedSubview(v) }
-        // The prompt text gives way first; the two buttons are never dropped for lack of room.
-        for b in [ignoreButton, goButton] { askRow.setVisibilityPriority(.mustHold, for: b); b.setContentCompressionResistancePriority(.required, for: .horizontal) }
+        // The prompt text gives way first; the two buttons keep their full width.
+        for b in [ignoreButton, goButton] { b.setContentCompressionResistancePriority(.required, for: .horizontal) }
 
         questionLabel.font = .systemFont(ofSize: 12, weight: .medium)
         questionLabel.textColor = .white
@@ -531,12 +532,24 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
             packButtons = (packFlipped ? pack.page2 ?? pack.buttons : pack.buttons).map { spec -> NSView in
                 if case let .seek(back, fwd, secs) = spec.action {
                     let d = SeekDial(back: back, fwd: fwd, secs: secs)
+                    // Play shows ▶ when paused, ⏸ when playing; full screen shows "exit" when it is.
+                    d.onState = { [weak self] s in
+                        guard let self = self else { return }
+                        for b in self.packButtons.compactMap({ $0 as? CrewButton }) {
+                            if b.identifier?.rawValue == "play" { b.setSymbol(s.paused ? "play.fill" : "pause.fill") }
+                            if b.identifier?.rawValue == "full" { b.setSymbol(s.fullScreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right") }
+                        }
+                    }
+                    packDial = d
                     packRow.addArrangedSubview(d)
                     return d
                 }
                 let b = CrewButton(title: spec.title, symbol: spec.symbol.isEmpty ? nil : spec.symbol,
                                     tint: spec.tint.flatMap { NSColor(hex: $0) }, style: .chip, tight: true)
+                if spec.symbol == "playpause.fill" { b.identifier = .init("play") }
+                if spec.symbol == "arrow.up.left.and.arrow.down.right" { b.identifier = .init("full") }
                 b.onTap = { [weak self] in
+                    defer { self?.packDial?.refreshSoon() }   // the icons catch up with what the press changed
                     switch spec.action {
                     case .keys(let combo): KeySender.press(combo)
                     case .media(let key): KeySender.media(key)

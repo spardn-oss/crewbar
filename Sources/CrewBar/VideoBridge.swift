@@ -9,7 +9,7 @@ import AppKit
 /// Anything else (or the setting off) returns nil, and the dial falls back to the player's keys.
 /// All calls run on one background queue; answers come back on the main thread.
 enum VideoBridge {
-    struct State { var time: Double; var duration: Double; var rate: Double; var paused = false }
+    struct State { var time: Double; var duration: Double; var rate: Double; var paused = false; var fullScreen = false }
 
     private static let queue = DispatchQueue(label: "dev.crewbar.video", qos: .userInitiated)
     static let chromium: Set<String> = ["com.google.Chrome", "com.brave.Browser", "com.microsoft.edgemac", "company.thebrowser.Browser"]
@@ -17,14 +17,14 @@ enum VideoBridge {
     static func supports(_ app: String) -> Bool { chromium.contains(app) || app == "com.apple.Safari" || app == "com.apple.QuickTimePlayerX" }
 
     static func read(_ app: String, done: @escaping (State?) -> Void) {
-        run(app, js: "(function(){var v=document.querySelector('video');if(!v||!isFinite(v.duration))return '';return v.currentTime+'|'+v.duration+'|'+v.playbackRate+'|'+(v.paused?1:0)})()",
+        run(app, js: "(function(){var v=document.querySelector('video');if(!v||!isFinite(v.duration))return '';return v.currentTime+'|'+v.duration+'|'+v.playbackRate+'|'+(v.paused?1:0)+'|'+(document.fullscreenElement?1:0)})()",
             qt: "tell application id \"com.apple.QuickTimePlayerX\" to tell front document to return ((current time as text) & \"|\" & (duration as text) & \"|\" & (rate as text) & \"|\" & (playing as text))", read: true) { out in
             let parts = (out ?? "").split(separator: "|").map(String.init)
             let p = parts.prefix(3).compactMap { Double($0.replacingOccurrences(of: ",", with: ".")) }
             guard p.count == 3, p[1] > 0 else { done(nil); return }
             // Chrome: "1" = paused; QuickTime: "playing" true/false (and rate 0 when paused).
             let paused = parts.count > 3 && (parts[3] == "1" || parts[3] == "false") || p[2] == 0
-            done(State(time: p[0], duration: p[1], rate: p[2] == 0 ? 1 : p[2], paused: paused))
+            done(State(time: p[0], duration: p[1], rate: p[2] == 0 ? 1 : p[2], paused: paused, fullScreen: parts.count > 4 && parts[4] == "1"))
         }
     }
 

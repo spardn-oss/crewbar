@@ -12,7 +12,7 @@ struct AppPack: Equatable {
 
     enum Action: Equatable {
         case keys(String)                 // e.g. "cmd+shift+t"
-        case media(KeySender.MediaKey)    // play/pause, volume
+        case media(KeySender.MediaKey)    // play/pause
         case open(String)                 // a URL, e.g. a System Settings pane
         case flip                         // swap to the pack's other page (Excel: fn → F1–F12)
         case seek(back: String, fwd: String, secs: Int)   // the seek dial: the player's own back / forward keys

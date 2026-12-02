@@ -452,6 +452,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             TouchBarController.busyMoods.contains(claudeLook?.mood ?? .idle) || s.permission != nil
                 || s.question != nil || s.work.running != nil || justDone
         } ?? false
+        if s0?.permission == nil { ignoredPrompt = nil }   // answered: a later prompt, even the same one, shows again
         // A prompt you ignored stops taking over other apps' bars (the terminal still shows it).
         let ignored = sessions.shown.map { Self.promptKey($0.id, $0.session.permission) == ignoredPrompt && $0.session.permission != nil } ?? false
         let needsAnswer = !ignored && (s0.map { $0.permission != nil || $0.question != nil } ?? false)
