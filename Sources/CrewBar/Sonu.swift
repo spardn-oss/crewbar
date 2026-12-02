@@ -116,7 +116,7 @@ final class SonuView: NSView {
         // A faint haze behind him (not a disc): brighter when working or charging, dim at the limit.
         let glow: CGFloat = m == "limit" || m == "low" ? 0.03 : m == "work" || m == "charge" ? 0.10 + 0.06 * CGFloat(sin(t * 3)) : 0.05 + 0.02 * CGFloat(sin(t * 1.5))
         if let g = NSGradient(colors: [NSColor(srgbRed: 0.82, green: 0.89, blue: 1, alpha: glow), NSColor(srgbRed: 0.82, green: 0.89, blue: 1, alpha: 0)]) {
-            g.draw(in: NSRect(x: 0, y: 0, width: Self.petWidth, height: bounds.height), relativeCenterPosition: NSPoint(x: 0, y: -0.1))
+            g.draw(in: NSBezierPath(ovalIn: NSRect(x: 0, y: 1, width: Self.petWidth, height: bounds.height - 2)), relativeCenterPosition: .zero)   // round, no edges
         }
 
         NSGraphicsContext.saveGraphicsState()
