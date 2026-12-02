@@ -127,6 +127,34 @@ header .links a:hover{color:var(--fg)}
 .device[data-where="win"]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:rgba(20,24,36,.9);border-radius:0 0 18px 18px}
 .device[data-where="mac"] img,.device[data-where="win"] img{max-width:760px}
 .caption{margin-top:12px;color:var(--fg2);min-height:1.6em}
+/* worldline-style touches, in CrewBar's own colours */
+.badge{display:inline-flex;align-items:center;gap:8px;font-size:.88rem;color:var(--fg2);padding:6px 14px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.badge .dot{width:6px;height:6px;border-radius:50%;background:var(--lamp)}
+.scrollhint{text-align:center;color:var(--muted);font-size:.85rem;padding-bottom:32px}
+.scrollhint::after{content:"";display:block;width:1px;height:32px;margin:10px auto 0;background:linear-gradient(var(--muted),transparent)}
+.story{position:relative;height:560vh;padding:0}
+.story-stage{position:sticky;top:0;height:100vh;overflow:hidden;display:grid;place-items:center;background:radial-gradient(80% 70% at 50% 20%,#1c2a4c 0%,var(--ink) 70%)}
+.rig,.alt{grid-area:1/1;transition:opacity .4s cubic-bezier(.22,1,.36,1)}
+.rig{width:min(880px,88vw);will-change:transform}
+.laptop-screen{aspect-ratio:16/10;border-radius:18px 18px 6px 6px;background:#0d0f14;box-shadow:inset 0 0 0 10px #1f2228,0 30px 80px rgba(0,0,0,.6);padding:26px 30px;font:500 clamp(10px,1.3vw,14px)/1.7 var(--mono);color:#c9ced8;overflow:hidden}
+.laptop-screen .dim{color:#6f7686}.laptop-screen .o{color:#d97757}.laptop-screen .y{color:#ffb547}
+.laptop-base{height:16px;margin:0 -4%;border-radius:0 0 18px 18px;background:linear-gradient(#cfd2d6,#8e9298)}
+.tb-slot{margin:14px auto 0;width:92%;background:#000;border-radius:10px;padding:5px;box-shadow:0 0 40px rgba(43,95,217,.25)}
+.tb-slot img{width:100%;border-radius:6px}
+.alt{margin:0;width:min(760px,86vw);display:grid;opacity:0;pointer-events:none}
+.alt > img{width:100%;border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.alt .barshot{width:88%;margin:-64px auto 0;position:relative;box-shadow:0 20px 50px rgba(0,0,0,.55),inset 0 0 0 1px rgba(238,240,245,.08)}
+.story-stage.show-alt .rig{opacity:0}
+.story-stage.show-alt .alt{opacity:1}
+.story-caption{position:absolute;left:0;right:0;bottom:8vh;text-align:center;font:500 clamp(1.1rem,.8rem + 1vw,1.6rem) var(--body);color:var(--on-ink);padding-inline:20px;text-shadow:0 2px 20px rgba(0,0,0,.6)}
+.story-steps{position:absolute;right:24px;top:50%;transform:translateY(-50%);display:grid;gap:10px}
+.story-steps i{width:6px;height:6px;border-radius:50%;background:rgba(238,240,245,.25)}
+.story-steps i.on{background:var(--lamp)}
+@media (prefers-reduced-motion:reduce){.rig{transform:none!important}.rig,.alt{transition:none}}
+/* live demo: the Mac and Windows tabs show their photo with the real strip floating over it */
+.device.scene-bg{background-size:cover;background-position:center;min-height:420px;align-content:end;padding:24px}
+.device.scene-bg img{box-shadow:0 20px 50px rgba(0,0,0,.5);border-radius:12px;background:#0b0d14;padding:4px}
+.device.scene-bg::after{display:none}
 /* sections */
 section{padding-block:88px}
 section .lead{color:var(--fg2);font-size:1.1rem;max-width:40rem;margin-top:14px}
@@ -171,6 +199,7 @@ footer a{color:var(--fg2)}
         CrewBar
       </a>
       <div class="links">
+        <a href="#story">How it works</a>
         <a href="#live">Live demo</a>
         <a href="#features">Features</a>
         <a href="#download">Download</a>
@@ -180,7 +209,7 @@ footer a{color:var(--fg2)}
     </nav>
   </header>
   <div class="wrap hero-copy">
-    <p class="kicker">Free and open source · Mac and Windows · version 1.17.0</p>
+    <p class="badge"><span class="dot"></span>Free and open source · Mac and Windows · version 1.17.0</p>
     <h1>Watch Claude Code work. <em>Stay in your flow.</em></h1>
     <p class="sub">CrewBar puts Claude Code's live status, your 5-hour and weekly usage limits, and one-tap answers to its prompts in a bar on your screen: the MacBook Pro Touch Bar, a strip above the Dock, or above the Windows taskbar.</p>
     <div class="cta">
@@ -198,9 +227,34 @@ footer a{color:var(--fg2)}
   <div class="wrap works">
     <span>Works with</span><b>Claude Code</b><b>MacBook Pro Touch Bar</b><b>macOS 12+</b><b>Windows 10 and 11</b><b>Pro and Max plans</b>
   </div>
+  <p class="scrollhint">Scroll to see how it works</p>
 </div>
 
 <main>
+<section class="story" id="story" aria-label="How CrewBar works, step by step">
+  <div class="story-stage">
+    <div class="rig" id="rig">
+      <div class="laptop-screen" aria-hidden="true">
+        <div class="dim">~/projects/shop — claude</div>
+        <div>&gt; fix the login bug when the password has a space</div>
+        <div><span class="o">●</span> Read(src/auth/login.ts)</div>
+        <div><span class="o">●</span> Update(src/auth/login.ts)</div>
+        <div class="dim">&nbsp;&nbsp;⎿ Trimmed the password only for the empty check</div>
+        <div><span class="y">●</span> Bash(npm test -- auth)</div>
+        <div class="dim">&nbsp;&nbsp;⎿ Running…</div>
+      </div>
+      <div class="laptop-base"></div>
+      <div class="tb-slot"><img id="story-bar" src="work.gif" width="1560" height="60" alt="The CrewBar bar on the Touch Bar"></div>
+    </div>
+    <figure class="alt" id="story-alt" aria-hidden="true">
+      <img id="story-photo" src="mac-strip.jpg" width="1024" height="840" alt="">
+      <div class="barshot"><img id="story-strip" src="real-mac-strip.png" width="1224" height="95" alt=""></div>
+    </figure>
+    <p class="story-caption" id="story-caption">Most Claude sessions start at a desk like this one.</p>
+    <div class="story-steps" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+</section>
+
 <section id="live">
   <div class="wrap">
     <h2>See it live</h2>
@@ -348,8 +402,8 @@ footer a{color:var(--fg2)}
 (function () {
   var where = {
     tb: { src: 'real-touchbar.png', w: 1970, h: 122, alt: 'The real Touch Bar while Claude runs make: Clawd, the work map, the step and 5-hour usage', cap: 'On the Touch Bar: Clawd, the work map, the step in hand and your 5-hour usage, with the pet in the Control Strip.' },
-    mac: { src: 'real-mac-strip.png', w: 1224, h: 95, alt: 'The real floating strip on a Mac without a Touch Bar while Claude works', cap: 'On a Mac without a Touch Bar: the same bar floats above the Dock, with Sonu at the end.' },
-    win: { src: 'real-windows-strip.png', w: 1100, h: 100, alt: 'The real Windows strip asking to allow a command, with Allow once, Always and Reject', cap: 'On Windows: above the taskbar. Here Claude asks to run a command, and one click answers.' }
+    mac: { photo: 'mac-strip.jpg', src: 'real-mac-strip.png', w: 1224, h: 95, alt: 'The real floating strip on a Mac without a Touch Bar while Claude works', cap: 'On a Mac without a Touch Bar: the same bar floats above the Dock, with Sonu at the end.' },
+    win: { photo: 'windows.jpg', src: 'real-windows-strip.png', w: 1100, h: 100, alt: 'The real Windows strip asking to allow a command, with Allow once, Always and Reject', cap: 'On Windows: above the taskbar. Here Claude asks to run a command, and one click answers.' }
   };
   var states = [
     ['Claude working', 'work.gif', 1560, 60, 'Clawd powers up while the work map lights each tool Claude uses.'],
@@ -386,6 +440,7 @@ footer a{color:var(--fg2)}
       stop();
       document.querySelectorAll('.seg button').forEach(function (o) { o.setAttribute('aria-pressed', o === b); });
       var k = b.dataset.where, p = where[k]; dev.dataset.where = k;
+      dev.classList.toggle('scene-bg', !!p.photo); dev.style.backgroundImage = p.photo ? 'url(' + p.photo + ')' : '';
       box.hidden = k !== 'tb';
       if (k === 'tb') pick(0); else show(p.src, p.w, p.h, p.alt, p.cap);
     });
@@ -393,6 +448,47 @@ footer a{color:var(--fg2)}
   show(where.tb.src, where.tb.w, where.tb.h, where.tb.alt, where.tb.cap);
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
     timer = setInterval(function () { pick((i + 1) % states.length); }, 4000);
+})();
+
+// Scroll story: zoom from the laptop onto the bar, then show the strip on a Mac without a Touch Bar and on Windows.
+(function () {
+  var sec = document.getElementById('story'), stage = sec.querySelector('.story-stage'), rig = document.getElementById('rig'),
+      bar = document.getElementById('story-bar'), cap = document.getElementById('story-caption'),
+      photo = document.getElementById('story-photo'), strip = document.getElementById('story-strip'),
+      dots = sec.querySelectorAll('.story-steps i'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var steps = [
+    { bar: 'work.gif', text: 'Most Claude sessions start at a desk like this one.' },
+    { bar: 'work.gif', text: 'Claude starts working. The bar wakes up and shows every step.' },
+    { bar: 'permission.png', text: 'Claude needs you? Answer with one tap, without leaving your app.' },
+    { bar: 'peek.gif', text: 'Back to your work. The app keeps its buttons, and Clawd keeps watch.' },
+    { photo: 'mac-strip.jpg', strip: 'real-mac-strip.png', text: 'No Touch Bar? The same bar floats just above the Dock.' },
+    { photo: 'windows.jpg', strip: 'real-windows-strip.png', text: 'On Windows it sits above the taskbar, with Sonu in the tray.' }
+  ];
+  var shown = -1;
+  function ease(a, b, x) { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
+  function frame() {
+    var r = sec.getBoundingClientRect(), total = sec.offsetHeight - innerHeight;
+    var p = Math.min(1, Math.max(0, -r.top / total));
+    if (!reduce) {
+      var e = ease(.08, .28, p) - .6 * ease(.5, .62, p);
+      var slot = bar.parentNode, mid = slot.offsetTop + slot.offsetHeight / 2;
+      var z = 1 + Math.min(.55, (innerWidth * .94) / slot.offsetWidth - 1) * e;
+      var dy = (innerHeight * .42 - (rig.offsetTop + mid)) * e;
+      rig.style.transformOrigin = '50% ' + mid + 'px';
+      rig.style.transform = 'translateY(' + dy.toFixed(1) + 'px) scale(' + z.toFixed(3) + ')';
+    }
+    var n = Math.min(steps.length - 1, Math.floor(p * steps.length));
+    if (n === shown) return;
+    shown = n; var st = steps[n];
+    cap.textContent = st.text;
+    stage.classList.toggle('show-alt', !!st.photo);
+    if (st.photo) { photo.src = st.photo; strip.src = st.strip; } else bar.src = st.bar;
+    dots.forEach(function (d, k) { d.classList.toggle('on', k === n); });
+  }
+  var queued = false;
+  addEventListener('scroll', function () { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; frame(); }); } }, { passive: true });
+  addEventListener('resize', frame);
+  frame();
 })();
 </script>
 </body>
