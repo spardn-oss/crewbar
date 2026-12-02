@@ -3,25 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CrewBar: Claude Code status, usage limits and prompts on your Touch Bar, Mac and Windows</title>
-<meta name="description" content="CrewBar shows what Claude Code is doing, your 5-hour and weekly usage limits, and lets you answer permission prompts from a bar: on the MacBook Pro Touch Bar, above the Dock on any Mac, and above the taskbar on Windows. Free and open source.">
-<meta name="keywords" content="Claude Code, Claude Code Touch Bar, Claude Code usage limits, Claude Code usage tracker, Claude Code notifications, Claude Code status bar, Claude Code Windows, Claude Code Mac app, Touch Bar app, MacBook Pro Touch Bar customizer, AI coding agent status, Claude permission prompt, Claude rate limit monitor, desktop pet Mac, open source macOS app">
+<title>CrewBar: Claude Code usage limits and notifications for Mac and Windows</title>
+<meta name="description" content="Free Claude Code usage tracker: your 5-hour and weekly limits with reset times, notifications when Claude finishes or needs permission, and one-tap answers. Touch Bar, Mac, Windows.">
+<meta name="keywords" content="Claude Code usage limit, Claude Code usage tracker, Claude Code 5-hour limit, Claude Code reset time, Claude Code notifications, Claude Code finished notification, Claude Code permission prompt, Claude Code hooks, Claude Code status line, Claude Code menu bar app, Claude Code Windows, Claude Code Mac app, Claude rate limit monitor, Touch Bar app, MacBook Pro Touch Bar customization, Touch Bar Claude, AI coding agent status bar, open source Mac app">
 <meta name="author" content="Akash Mondal">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://spardn-oss.github.io/crewbar/">
 <meta name="theme-color" content="#0b0d14">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CrewBar">
-<meta property="og:title" content="CrewBar: watch Claude Code work, from a bar on your screen">
-<meta property="og:description" content="Claude Code's live status, usage limits and permission prompts on the Touch Bar, above the Dock, or above the Windows taskbar. Free, open source, runs on your computer.">
+<meta property="og:title" content="CrewBar: Claude Code usage limits and notifications, on your screen">
+<meta property="og:description" content="See your Claude Code 5-hour and weekly limits, get notified when Claude finishes or needs you, and answer prompts in one tap. Free for Mac, Touch Bar and Windows.">
 <meta property="og:url" content="https://spardn-oss.github.io/crewbar/">
 <meta property="og:image" content="https://spardn-oss.github.io/crewbar/share.jpg">
 <meta property="og:image:width" content="1024">
 <meta property="og:image:height" content="538">
 <meta property="og:image:alt" content="Sonu, a fluffy grey drop with a curl, standing next to Clawd, a terracotta clay block">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="CrewBar: watch Claude Code work, from a bar on your screen">
-<meta name="twitter:description" content="Live status, usage limits and prompt answers for Claude Code on Mac and Windows. Free and open source.">
+<meta name="twitter:title" content="CrewBar: Claude Code usage limits and notifications">
+<meta name="twitter:description" content="5-hour and weekly limits, notifications and one-tap answers for Claude Code. Free for Mac, Touch Bar and Windows.">
 <meta name="twitter:image" content="https://spardn-oss.github.io/crewbar/share.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,7 +37,7 @@
   "name": "CrewBar",
   "applicationCategory": "DeveloperApplication",
   "operatingSystem": "macOS 12 or later, Windows 10, Windows 11",
-  "description": "Shows what Claude Code is doing, your plan usage limits and permission prompts on the Touch Bar, in a strip above the Dock, or above the Windows taskbar.",
+  "description": "Claude Code usage tracker and status bar: 5-hour and weekly limits with reset times, notifications when Claude finishes or needs permission, and one-tap answers, on the Touch Bar, any Mac and Windows.",
   "url": "https://spardn-oss.github.io/crewbar/",
   "downloadUrl": "https://github.com/spardn-oss/crewbar/releases/latest",
   "softwareVersion": "1.17.0",
@@ -48,11 +52,12 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
-    {"@type": "Question", "name": "Does CrewBar need a MacBook with a Touch Bar?", "acceptedAnswer": {"@type": "Answer", "text": "No. On a MacBook Pro with a Touch Bar the crew lives on the Touch Bar. On any other Mac it floats in a small strip just above the Dock, and on Windows above the taskbar."}},
-    {"@type": "Question", "name": "How does CrewBar show my Claude Code usage limits?", "acceptedAnswer": {"@type": "Answer", "text": "Claude Code reports your 5-hour and weekly plan usage to its status line on Pro and Max plans. CrewBar's installer adds a small status line relay, so the numbers and their reset times show on the bar."}},
-    {"@type": "Question", "name": "Can I answer Claude Code permission prompts from the bar?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. When Claude Code asks for permission the bar shows Allow once, Always (hold on a Mac) and Reject, and multiple-choice questions become buttons. They type the answer into your terminal."}},
-    {"@type": "Question", "name": "Does CrewBar send my code or conversations anywhere?", "acceptedAnswer": {"@type": "Answer", "text": "No. Claude Code's events reach CrewBar on your own computer and never leave it. There is no account and no analytics. Weather and live usage are optional and off until you turn them on."}},
-    {"@type": "Question", "name": "Is CrewBar free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. CrewBar is free and open source under the MIT license. It is not affiliated with Anthropic."}}
+    {"@type": "Question", "name": "Does CrewBar need a MacBook with a Touch Bar?", "acceptedAnswer": {"@type": "Answer", "text": "No. Any Mac with macOS 12 or later works, and so do Windows 10 and 11."}},
+    {"@type": "Question", "name": "Where do CrewBar's Claude Code usage numbers come from?", "acceptedAnswer": {"@type": "Answer", "text": "From Claude Code's own status line, on Pro and Max plans. The installer adds a small relay; a status line you already have keeps working."}},
+    {"@type": "Question", "name": "How do I get notified when Claude Code finishes?", "acceptedAnswer": {"@type": "Answer", "text": "Install CrewBar and turn on Notifications in Settings. You get one when a task that took longer than 20 seconds finishes, and one whenever Claude needs your permission or asks a question."}},
+    {"@type": "Question", "name": "Will CrewBar slow Claude Code down?", "acceptedAnswer": {"@type": "Answer", "text": "No. Each hook is a tiny local message with a one-second limit, and if CrewBar isn't running it does nothing."}},
+    {"@type": "Question", "name": "How do I remove CrewBar?", "acceptedAnswer": {"@type": "Answer", "text": "On a Mac run make uninstall from the source, or delete the app and its LaunchAgent; on Windows use Settings, Apps. Either way the hooks come out too."}},
+    {"@type": "Question", "name": "What does CrewBar cost?", "acceptedAnswer": {"@type": "Answer", "text": "Nothing. It is MIT-licensed open source."}}
   ]
 }
 </script>
@@ -155,6 +160,8 @@ header .links a:hover{color:var(--fg)}
 .device.scene-bg{background-size:cover;background-position:center;min-height:420px;align-content:end;padding:24px}
 .device.scene-bg img{box-shadow:0 20px 50px rgba(0,0,0,.5);border-radius:12px;background:#0b0d14;padding:4px}
 .device.scene-bg::after{display:none}
+.fading{opacity:0!important}
+#live-img,#live-caption,#story-bar,#story-photo,#story-strip,#story-caption{transition:opacity .18s cubic-bezier(.22,1,.36,1)}
 /* sections */
 section{padding-block:88px}
 section .lead{color:var(--fg2);font-size:1.1rem;max-width:40rem;margin-top:14px}
@@ -211,7 +218,7 @@ footer a{color:var(--fg2)}
   <div class="wrap hero-copy">
     <p class="badge"><span class="dot"></span>Free and open source · Mac and Windows · version 1.17.0</p>
     <h1>Watch Claude Code work. <em>Stay in your flow.</em></h1>
-    <p class="sub">CrewBar puts Claude Code's live status, your 5-hour and weekly usage limits, and one-tap answers to its prompts in a bar on your screen: the MacBook Pro Touch Bar, a strip above the Dock, or above the Windows taskbar.</p>
+    <p class="sub">A small bar on your screen shows what Claude Code is doing, how much of your plan is left, and lets you answer it without switching windows.</p>
     <div class="cta">
       <a class="btn primary" id="dl-main" href="https://github.com/spardn-oss/crewbar/releases/download/v1.17.0/CrewBar-1.17.0.pkg">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19h14"/></svg>
@@ -222,7 +229,7 @@ footer a{color:var(--fg2)}
   </div>
   <div class="wrap stage">
     <img class="scene" src="og.jpg" width="1024" height="650" alt="Sonu, a grey drop with a curl, shaking hands with Clawd, a clay-coloured block" fetchpriority="high">
-    <div class="barshot rise"><img src="work.gif" width="1560" height="60" alt="The bar while Claude works: Clawd fires a beam next to the live work map and the 5-hour usage meter"></div>
+    <div class="barshot rise"><img src="work.gif" width="1560" height="60" alt="CrewBar showing Claude Code at work: the live work map, the current step and the 5-hour usage limit"></div>
   </div>
   <div class="wrap works">
     <span>Works with</span><b>Claude Code</b><b>MacBook Pro Touch Bar</b><b>macOS 12+</b><b>Windows 10 and 11</b><b>Pro and Max plans</b>
@@ -257,8 +264,8 @@ footer a{color:var(--fg2)}
 
 <section id="live">
   <div class="wrap">
-    <h2>See it live</h2>
-    <p class="lead">Real captures, not mockups. Pick where it runs, then tap through what the bar does.</p>
+    <h2>See it live on Touch Bar, Mac and Windows</h2>
+    <p class="lead">Real captures from real machines. Tap through them.</p>
     <div class="seg" role="group" aria-label="Where CrewBar runs">
       <button type="button" data-where="tb" aria-pressed="true">Touch Bar</button>
       <button type="button" data-where="mac" aria-pressed="false">Mac without a Touch Bar</button>
@@ -274,79 +281,65 @@ footer a{color:var(--fg2)}
 
 <section id="features">
   <div class="wrap">
-    <h2>Everything Claude Code is doing, at a glance</h2>
-    <p class="lead">Keep your eyes on your work. The bar tells you when Claude is thinking, running a command, editing files, waiting for you or done.</p>
+    <h2>Claude Code status, usage limits and notifications</h2>
+    <p class="lead">Everything CrewBar does, in one place.</p>
     <div class="grid3">
       <article class="feature">
         <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7 11l3-4M14 7l3 4M17 13l-3 4M10 17l-3-4"/></svg></span>
         <h3>A live work map</h3>
-        <p>Each tool Claude uses lights its station: files, shell, web, agents, skills. The session's name and the step in hand sit next to it.</p>
+        <p>Files, shell, web, agents, skills: each lights up as Claude uses it, next to the session's name and current step.</p>
       </article>
       <article class="feature">
         <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></span>
-        <h3>Answer prompts in one tap</h3>
-        <p>Allow once, Always or Reject when Claude asks for permission. Multiple-choice questions become buttons, so you never hunt for the terminal.</p>
+        <h3>Answer permission prompts in one tap</h3>
+        <p>Permission prompts and multiple-choice questions turn into buttons, in whichever app you're in.</p>
       </article>
       <article class="feature">
         <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 18h16M7 18V11M12 18V6M17 18v-4"/></svg></span>
-        <h3>Your usage limits</h3>
-        <p>The 5-hour and weekly use of your Pro or Max plan, with reset times. The meter turns amber at 75% and red at 90%.</p>
+        <h3>Your 5-hour and weekly limits</h3>
+        <p>5-hour and weekly use of your Pro or Max plan, with reset times. Amber at 75%, red at 90%.</p>
       </article>
       <article class="feature">
         <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 4a6 6 0 0 0-6 6v4l-2 3h16l-2-3v-4a6 6 0 0 0-6-6zM10 20h4"/></svg></span>
-        <h3>Notifications that matter</h3>
-        <p>A heads-up when Claude needs you or finishes a long task, named after the session, so you can look away while it works.</p>
+        <h3>Notified when Claude finishes</h3>
+        <p>A heads-up when Claude needs you or finishes a long task, so you can look away.</p>
       </article>
       <article class="feature">
         <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="3"/><path d="M8 12h3M14 12h2"/></svg></span>
         <h3>Shortcut buttons</h3>
-        <p>One tap types /code-review, /simplify or any command you add, straight into the session in front of you.</p>
+        <p>One tap types /code-review, /simplify or any command you add.</p>
       </article>
       <article class="feature">
         <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 4c3 5 6 7 6 11a6 6 0 0 1-12 0c0-4 3-6 6-11z"/></svg></span>
         <h3>A crew with character</h3>
-        <p>Sonu keeps you company and shows your usage. On a Mac, Mochi, Benny, Pip and the rest bring their own buttons to video, Excel, mail and Teams.</p>
+        <p>Sonu keeps you company. On a Mac, Mochi, Benny, Pip and friends bring buttons for video, Excel, mail and Teams. Settings change live.</p>
       </article>
     </div>
   </div>
 </section>
 
-<section style="background:var(--card)">
-  <div class="wrap split">
-    <div>
-      <h2>Made for the moment Claude needs you</h2>
-      <p class="lead">Permission prompts and questions jump onto the bar in every app, with the session's full name. Answer, ignore, or jump back to the terminal.</p>
-      <p class="lead">Settings apply live: turn things on and off and watch the bar change, no restart.</p>
-    </div>
-    <div class="shots">
-      <div class="barshot"><img src="permission.png" width="1560" height="60" alt="A permission prompt on the bar with Allow once, Hold: always and Reject" loading="lazy"></div>
-      <div class="barshot"><img src="question.png" width="1560" height="60" alt="A Claude Code multiple-choice question shown as buttons on the bar" loading="lazy"></div>
-      <div class="barshot"><img src="excel.png" width="2520" height="120" alt="Benny the beaver in Excel with Sum, Filter and Fill down buttons" loading="lazy"></div>
-    </div>
-  </div>
-</section>
 
 <section id="download">
   <div class="wrap">
-    <h2>Download CrewBar</h2>
-    <p class="lead">Needs <a href="https://docs.anthropic.com/en/docs/claude-code">Claude Code</a>. Installs for you only, without an admin password, and backs up your Claude Code settings before adding its hooks.</p>
+    <h2>Download CrewBar for Mac and Windows</h2>
+    <p class="lead">Needs <a href="https://docs.anthropic.com/en/docs/claude-code">Claude Code</a>. No admin password; your Claude Code settings are backed up first.</p>
     <div class="platforms">
       <article class="platform">
         <img class="pic" src="touchbar.jpg" width="1230" height="768" alt="Clawd and Sonu sitting on the glowing Touch Bar of a MacBook Pro keyboard" loading="lazy">
         <h3>Mac with a Touch Bar</h3>
-        <p>The crew lives on the Touch Bar, with a pet in the Control Strip in every app.</p>
+        <p>macOS 12 or later. The crew moves onto the Touch Bar.</p>
         <a class="dl" href="https://github.com/spardn-oss/crewbar/releases/download/v1.17.0/CrewBar-1.17.0.pkg">CrewBar-1.17.0.pkg →</a>
       </article>
       <article class="platform">
         <img class="pic" src="mac-strip.jpg" width="1024" height="840" alt="Clawd and Sonu sitting on a dark bar floating above a laptop" loading="lazy">
         <h3>Any other Mac</h3>
-        <p>The same bar floats just above the Dock, over every app, and never takes your typing.</p>
+        <p>The same .pkg. It never takes your keyboard.</p>
         <a class="dl" href="https://github.com/spardn-oss/crewbar/releases/download/v1.17.0/CrewBar-1.17.0.pkg">CrewBar-1.17.0.pkg →</a>
       </article>
       <article class="platform">
         <img class="pic" src="windows.jpg" width="1024" height="840" alt="Sonu asleep on a small clock at the edge of a taskbar while Clawd keeps watch" loading="lazy">
         <h3>Windows 10 and 11</h3>
-        <p>A strip above the taskbar and Sonu in the tray, with prompts, usage and notifications.</p>
+        <p>Windows 10 or 11. Starts with Windows; Sonu waits in the tray.</p>
         <a class="dl" href="https://github.com/spardn-oss/crewbar/releases/download/v1.17.0/CrewBar-Setup-1.17.0.exe">CrewBar-Setup-1.17.0.exe →</a>
       </article>
     </div>
@@ -360,8 +353,8 @@ footer a{color:var(--fg2)}
     <img class="pic" src="privacy.jpg" width="1230" height="768" alt="Sonu hugging a padlock inside a small wooden house while Clawd stands guard at the door" loading="lazy">
     <div>
       <h2>Your code stays on your computer</h2>
-      <p class="lead">Claude Code's events go from your terminal to CrewBar on the same machine and nowhere else. No account, no analytics, no telemetry.</p>
-      <p class="lead">Weather outfits and live usage are the only things that touch the network, and both are off until you switch them on. The source is open, so you can check every line.</p>
+      <p class="lead">Claude Code's events go from your terminal to CrewBar on the same machine and stop there. No account, no analytics.</p>
+      <p class="lead">Only two optional extras use the internet, weather and live usage, and both start switched off. Every line of the code is public.</p>
     </div>
   </div>
 </section>
@@ -370,11 +363,12 @@ footer a{color:var(--fg2)}
   <div class="wrap">
     <h2>Questions</h2>
     <div class="faq">
-      <details><summary>Does CrewBar need a MacBook with a Touch Bar?</summary><p>No. On a MacBook Pro with a Touch Bar the crew lives on the Touch Bar. On any other Mac it floats in a small strip just above the Dock, and on Windows above the taskbar.</p></details>
-      <details><summary>How does it show my Claude Code usage limits?</summary><p>Claude Code reports your 5-hour and weekly plan usage to its status line on Pro and Max plans. CrewBar's installer adds a small status line relay, so the numbers and their reset times show on the bar. An existing status line of yours keeps working.</p></details>
-      <details><summary>Can I answer permission prompts from the bar?</summary><p>Yes. When Claude Code asks for permission the bar shows Allow once, Always and Reject, and multiple-choice questions become buttons. They type the answer into your terminal.</p></details>
-      <details><summary>Does it send my code or conversations anywhere?</summary><p>No. Claude Code's events reach CrewBar on your own computer and never leave it. There is no account and no analytics. Weather and live usage are optional and off until you turn them on.</p></details>
-      <details><summary>Is it free?</summary><p>Yes, free and open source under the MIT license. CrewBar is not affiliated with Anthropic.</p></details>
+      <details><summary>Does it need a MacBook with a Touch Bar?</summary><p>No. Any Mac with macOS 12 or later works, and so do Windows 10 and 11.</p></details>
+      <details><summary>Where do the usage numbers come from?</summary><p>From Claude Code's own status line, on Pro and Max plans. The installer adds a small relay; a status line you already have keeps working.</p></details>
+      <details><summary>How do I get notified when Claude Code finishes?</summary><p>Install CrewBar and turn on Notifications in Settings. You get one when a task that took longer than 20 seconds finishes, and one whenever Claude needs your permission or asks a question.</p></details>
+      <details><summary>Will it slow Claude Code down?</summary><p>No. Each hook is a tiny local message with a one-second limit, and if CrewBar isn't running it does nothing.</p></details>
+      <details><summary>How do I remove it?</summary><p>On a Mac run <code>make uninstall</code> from the source, or delete the app and its LaunchAgent; on Windows use Settings → Apps. Either way your hooks come out too.</p></details>
+      <details><summary>What does it cost?</summary><p>Nothing. It's MIT-licensed open source.</p></details>
     </div>
   </div>
 </section>
@@ -391,6 +385,16 @@ footer a{color:var(--fg2)}
 </footer>
 
 <script>
+// Cross-fades a picture (or a caption) to its next value instead of jumping.
+function fadeTo(el, apply) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { apply(); return; }
+  el.classList.add('fading');
+  setTimeout(function () {
+    apply();
+    var done = function () { el.classList.remove('fading'); };
+    if (el.tagName === 'IMG' && !el.complete) el.addEventListener('load', done, { once: true }); else requestAnimationFrame(done);
+  }, 180);
+}
 // The main button offers the right file for this computer.
 (function () {
   var ua = navigator.userAgent, a = document.getElementById('dl-main'), l = document.getElementById('dl-label');
@@ -401,16 +405,16 @@ footer a{color:var(--fg2)}
 // See it live: real captures; Touch Bar states cycle on their own until someone picks one.
 (function () {
   var where = {
-    tb: { src: 'real-touchbar.png', w: 1970, h: 122, alt: 'The real Touch Bar while Claude runs make: Clawd, the work map, the step and 5-hour usage', cap: 'On the Touch Bar: Clawd, the work map, the step in hand and your 5-hour usage, with the pet in the Control Strip.' },
-    mac: { photo: 'mac-strip.jpg', src: 'real-mac-strip.png', w: 1224, h: 95, alt: 'The real floating strip on a Mac without a Touch Bar while Claude works', cap: 'On a Mac without a Touch Bar: the same bar floats above the Dock, with Sonu at the end.' },
-    win: { photo: 'windows.jpg', src: 'real-windows-strip.png', w: 1100, h: 100, alt: 'The real Windows strip asking to allow a command, with Allow once, Always and Reject', cap: 'On Windows: above the taskbar. Here Claude asks to run a command, and one click answers.' }
+    tb: { src: 'real-touchbar.png', w: 1970, h: 122, alt: 'The real Touch Bar while Claude runs make: Clawd, the work map, the step and 5-hour usage', cap: 'MacBook Pro, running make. Pick a state below.' },
+    mac: { photo: 'mac-strip.jpg', src: 'real-mac-strip.png', w: 1224, h: 95, alt: 'The real floating strip on a Mac without a Touch Bar while Claude works', cap: 'MacBook without a Touch Bar, mid-session.' },
+    win: { photo: 'windows.jpg', src: 'real-windows-strip.png', w: 1100, h: 100, alt: 'The real Windows strip asking to allow a command, with Allow once, Always and Reject', cap: 'Windows 11, waiting on a permission prompt.' }
   };
   var states = [
-    ['Claude working', 'work.gif', 1560, 60, 'Clawd powers up while the work map lights each tool Claude uses.'],
+    ['Claude working', 'work.gif', 1560, 60, 'Claude at work: a station lights up for each tool.'],
     ['Peeks into an app', 'peek.gif', 2520, 120, 'In another app the app keeps its own buttons; Clawd climbs onto the end and acts out the work.'],
-    ['Permission', 'permission.png', 1560, 60, 'Claude asks for permission: Allow once, hold for Always, or Reject.'],
-    ['Question', 'question.png', 1560, 60, 'A multiple-choice question from Claude becomes buttons.'],
-    ['Minimal', 'minimal.png', 1560, 60, 'Minimal mode: still characters, just the session, the step and your usage.'],
+    ['Permission', 'permission.png', 1560, 60, 'Allow once, hold for Always, or Reject.'],
+    ['Question', 'question.png', 1560, 60, 'Each option is a button.'],
+    ['Minimal', 'minimal.png', 1560, 60, 'Minimal mode: no animation, just the essentials.'],
     ['Desktop crew', 'desktop.gif', 2216, 120, 'No window open: the whole crew at home, visiting each other.'],
     ['Excel', 'excel.png', 2520, 120, 'Benny in Excel: Sum, Filter, Fill down, Today and more.'],
     ['Google Sheets', 'sheets.png', 2520, 120, 'Benny in Google Sheets: fill, date, percent, currency.'],
@@ -423,7 +427,7 @@ footer a{color:var(--fg2)}
   ];
   var img = document.getElementById('live-img'), cap = document.getElementById('live-caption'),
       dev = document.getElementById('device'), box = document.getElementById('states'), timer = null, i = -1;
-  function show(src, w, h, alt, text) { img.src = src; img.width = w; img.height = h; img.alt = alt; cap.textContent = text; }
+  function show(src, w, h, alt, text) { fadeTo(img, function () { img.src = src; img.width = w; img.height = h; img.alt = alt; }); fadeTo(cap, function () { cap.textContent = text; }); }
   function pick(n) {
     i = n; var st = states[n];
     show(st[1], st[2], st[3], st[0] + ': ' + st[4], st[4]);
@@ -458,31 +462,39 @@ footer a{color:var(--fg2)}
       dots = sec.querySelectorAll('.story-steps i'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var steps = [
     { bar: 'work.gif', text: 'Most Claude sessions start at a desk like this one.' },
-    { bar: 'work.gif', text: 'Claude starts working. The bar wakes up and shows every step.' },
-    { bar: 'permission.png', text: 'Claude needs you? Answer with one tap, without leaving your app.' },
-    { bar: 'peek.gif', text: 'Back to your work. The app keeps its buttons, and Clawd keeps watch.' },
-    { photo: 'mac-strip.jpg', strip: 'real-mac-strip.png', text: 'No Touch Bar? The same bar floats just above the Dock.' },
-    { photo: 'windows.jpg', strip: 'real-windows-strip.png', text: 'On Windows it sits above the taskbar, with Sonu in the tray.' }
+    { bar: 'work.gif', text: 'You ask. The bar wakes up and follows every step.' },
+    { bar: 'permission.png', text: 'A question comes up. You answer it right there.' },
+    { bar: 'peek.gif', text: 'You switch apps. Clawd keeps watch from the corner.' },
+    { photo: 'mac-strip.jpg', strip: 'real-mac-strip.png', text: 'No Touch Bar? It floats above the Dock instead.' },
+    { photo: 'windows.jpg', strip: 'real-windows-strip.png', text: 'On Windows, just above the taskbar.' }
   ];
   var shown = -1;
   function ease(a, b, x) { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
+  var cur = 0, target = 0, anim = false;
+  function zoom() {
+    cur += (target - cur) * .14;
+    if (Math.abs(target - cur) < .001) cur = target;
+    var slot = bar.parentNode, mid = slot.offsetTop + slot.offsetHeight / 2;
+    var z = 1 + Math.min(.55, (innerWidth * .94) / slot.offsetWidth - 1) * cur;
+    var dy = (innerHeight * .42 - (rig.offsetTop + mid)) * cur;
+    rig.style.transformOrigin = '50% ' + mid + 'px';
+    rig.style.transform = 'translateY(' + dy.toFixed(1) + 'px) scale(' + z.toFixed(4) + ')';
+    if (cur !== target) requestAnimationFrame(zoom); else anim = false;
+  }
   function frame() {
     var r = sec.getBoundingClientRect(), total = sec.offsetHeight - innerHeight;
     var p = Math.min(1, Math.max(0, -r.top / total));
     if (!reduce) {
-      var e = ease(.08, .28, p) - .6 * ease(.5, .62, p);
-      var slot = bar.parentNode, mid = slot.offsetTop + slot.offsetHeight / 2;
-      var z = 1 + Math.min(.55, (innerWidth * .94) / slot.offsetWidth - 1) * e;
-      var dy = (innerHeight * .42 - (rig.offsetTop + mid)) * e;
-      rig.style.transformOrigin = '50% ' + mid + 'px';
-      rig.style.transform = 'translateY(' + dy.toFixed(1) + 'px) scale(' + z.toFixed(3) + ')';
+      target = ease(.08, .28, p) - .6 * ease(.5, .62, p);
+      if (!anim) { anim = true; requestAnimationFrame(zoom); }
     }
     var n = Math.min(steps.length - 1, Math.floor(p * steps.length));
     if (n === shown) return;
     shown = n; var st = steps[n];
-    cap.textContent = st.text;
+    fadeTo(cap, function () { cap.textContent = st.text; });
     stage.classList.toggle('show-alt', !!st.photo);
-    if (st.photo) { photo.src = st.photo; strip.src = st.strip; } else bar.src = st.bar;
+    if (st.photo) { if (!photo.src.endsWith(st.photo)) fadeTo(photo, function () { photo.src = st.photo; }); if (!strip.src.endsWith(st.strip)) fadeTo(strip, function () { strip.src = st.strip; }); }
+    else if (!bar.src.endsWith(st.bar)) fadeTo(bar, function () { bar.src = st.bar; });
     dots.forEach(function (d, k) { d.classList.toggle('on', k === n); });
   }
   var queued = false;
