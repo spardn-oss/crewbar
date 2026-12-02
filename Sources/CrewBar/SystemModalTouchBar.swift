@@ -23,11 +23,13 @@ enum SystemModalTouchBar {
     /// `trayItem`: the Control Strip item this bar belongs to, so closing it
     /// tucks it back into that item.
     static func present(_ bar: NSTouchBar, trayItem: NSTouchBarItem.Identifier? = nil) {
+        if FloatingStrip.isOn { FloatingStrip.show(bar); return }
         guard isSupported else { return }
         _ = (NSTouchBar.self as AnyObject).perform(presentSelector, with: bar, with: trayItem?.rawValue)
     }
 
     static func dismiss(_ bar: NSTouchBar) {
+        if FloatingStrip.isOn { FloatingStrip.hide(bar); return }
         guard (NSTouchBar.self as AnyObject).responds(to: dismissSelector) else { return }
         _ = (NSTouchBar.self as AnyObject).perform(dismissSelector, with: bar)
     }
@@ -50,6 +52,11 @@ enum SystemModalTouchBar {
     /// Adds `item` to the Control Strip, visible in every app.
     @discardableResult
     static func addToControlStrip(_ item: NSTouchBarItem) -> Bool {
+        if FloatingStrip.isOn {
+            guard let view = item.view else { return false }
+            FloatingStrip.setTray(view)
+            return true
+        }
         guard controlStripSupported,
               let setPresence = symbol("DFRElementSetControlStripPresenceForIdentifier", as: PresenceFn.self)
         else { return false }

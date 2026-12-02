@@ -66,7 +66,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
     var onShowClaude: (() -> Void)?
     var onBackToApp: (() -> Void)?
 
-    private let config: Config
+    private var config: Config
     private let usageTracker: UsageTracker
     private var presentedBar: NSTouchBar?
     private var content: Content?
@@ -430,16 +430,8 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         l.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
     }
 
-    private func buildRows() {
-        styleLabel(statusLabel, mono: true)
-        styleLabel(packName)
-        styleLabel(homeStatus, mono: true)
-
-        idleRow.addArrangedSubview(idleBack)
-        idleRow.addArrangedSubview(fiveHourMeter)
-        idleRow.addArrangedSubview(weeklyMeter)
-        idleRow.addArrangedSubview(statusLabel)
-        idleRow.addArrangedSubview(spacer())
+    /// The shortcut buttons, at the end of the idle row.
+    private func addSkillButtons() {
         for skill in config.skills {
             let b = CrewButton(title: skill.title, symbol: skill.icon,
                                 tint: skill.color.flatMap { NSColor(hex: $0) }, style: .chip)
@@ -451,6 +443,32 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
             idleRow.addArrangedSubview(b)
             skillButtons.append(b)
         }
+    }
+
+    /// New settings, in place: the shortcut buttons are rebuilt; everything else is read on the next refresh.
+    func apply(_ new: Config) {
+        let skillsChanged = new.skills != config.skills
+        config = new
+        if skillsChanged {
+            skillButtons.forEach { $0.removeFromSuperview() }
+            skillButtons = []
+            addSkillButtons()
+            fitIdleRow()
+        }
+        refreshStatus()
+    }
+
+    private func buildRows() {
+        styleLabel(statusLabel, mono: true)
+        styleLabel(packName)
+        styleLabel(homeStatus, mono: true)
+
+        idleRow.addArrangedSubview(idleBack)
+        idleRow.addArrangedSubview(fiveHourMeter)
+        idleRow.addArrangedSubview(weeklyMeter)
+        idleRow.addArrangedSubview(statusLabel)
+        idleRow.addArrangedSubview(spacer())
+        addSkillButtons()
 
         messageLabel.font = .systemFont(ofSize: 13)
         messageLabel.textColor = .white

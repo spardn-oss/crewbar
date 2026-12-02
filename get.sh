@@ -9,7 +9,7 @@ REPO="spardn-oss/crewbar"
 
 if [ "$(uname)" != "Darwin" ]; then echo "CrewBar is for macOS." >&2; exit 1; fi
 if ! pgrep -x TouchBarServer >/dev/null; then
-  echo "Note: no Touch Bar found on this Mac. CrewBar needs a MacBook Pro with a Touch Bar."
+  echo "No Touch Bar on this Mac: CrewBar will float in a strip above the Dock."
 fi
 
 URL="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" \

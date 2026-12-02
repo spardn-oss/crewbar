@@ -287,6 +287,32 @@ enum SelfTest {
         }
         for w in TownView.Who.allCases { if let p = TownView.perch(w) { precondition(p.y >= 9 * 1.2, "perch too high for a bird") } }
 
+        // Floating strip: a bar's views (minus esc) then the pet, and an old bar's dismiss can't clear a new one.
+        final class TwoViews: NSObject, NSTouchBarDelegate {
+            func touchBar(_ b: NSTouchBar, makeItemForIdentifier id: NSTouchBarItem.Identifier) -> NSTouchBarItem? {
+                let item = NSCustomTouchBarItem(identifier: id)
+                let v = NSView(); v.identifier = NSUserInterfaceItemIdentifier(id.rawValue)
+                v.widthAnchor.constraint(equalToConstant: 40).isActive = true
+                v.heightAnchor.constraint(equalToConstant: 30).isActive = true
+                item.view = v
+                return item
+            }
+        }
+        let del = TwoViews()
+        func bar(_ ids: [String]) -> NSTouchBar {
+            let b = NSTouchBar(); b.delegate = del; b.defaultItemIdentifiers = ids.map { NSTouchBarItem.Identifier($0) }; return b
+        }
+        let pet = NSView(); pet.widthAnchor.constraint(equalToConstant: 30).isActive = true
+        FloatingStrip.setTray(pet)
+        let b1 = bar(["dev.crewbar.esc", "a", "b"]), b2 = bar(["c"])
+        FloatingStrip.show(b1)
+        precondition(FloatingStrip.shownViews.compactMap { $0.identifier?.rawValue } == ["a", "b"] && FloatingStrip.shownViews.last === pet, "strip order")
+        FloatingStrip.show(b2)
+        FloatingStrip.hide(b1)
+        precondition(FloatingStrip.shownViews.count == 2, "old bar's dismiss cleared the new one")
+        FloatingStrip.hide(b2)
+        precondition(FloatingStrip.shownViews.count == 1 && FloatingStrip.shownViews.first === pet)
+
         print("selftest: ok")
     }
 }

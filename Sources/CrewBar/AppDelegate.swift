@@ -11,7 +11,8 @@ private let log = Logger(subsystem: "dev.crewbar", category: "bar")
 ///  - everyday moods (battery, CPU, mic, night, focus) and Claude alerts
 ///    while you're in other apps
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let config = Config.load()
+    private var config = Config.load()
+    private weak var minimalItem: NSMenuItem?
     private let usageTracker = UsageTracker()
     private lazy var touchBarController = TouchBarController(config: config, usageTracker: usageTracker)
 
@@ -79,6 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var stripItem: NSCustomTouchBarItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        FloatingStrip.setUp(config.strip)
         ClawdView.minimal = config.minimal
         watchKeysForFinished()
         if config.messengers {
@@ -601,16 +603,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func openUsageSetup() { setupWindow.show() }
+    private let settingsWindow = SettingsWindow()
+    @objc private func openSettings() { settingsWindow.show() }
 
-    /// Saves the switch to config.json; the config watcher restarts CrewBar with it.
+    /// Saves the switch to config.json and applies it at once.
     @objc private func toggleMinimal() {
         let url = Config.directory.appendingPathComponent("config.json")
         var json = (try? Data(contentsOf: url)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
         json["minimal"] = !config.minimal
         guard let data = try? JSONSerialization.data(withJSONObject: json, options: [.prettyPrinted, .sortedKeys]),
               (try? data.write(to: url, options: .atomic)) != nil else { return }
-        ignoreConfigChangesUntil = Date().addingTimeInterval(3)   // restart once, here, even if there was no config.json to watch
-        restartNow()
+        ignoreConfigChangesUntil = Date().addingTimeInterval(1)   // applied here; skip the watcher's echo
+        reloadConfig()
     }
 
     /// Setup step 1: turn live usage on now and remember it in config.json.
@@ -719,6 +723,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(NSMenuItem(title: "CrewBar is watching for Claude Code sessions",
                                 action: nil, keyEquivalent: ""))
         menu.addItem(.separator())
+        let settingsItem = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        settingsItem.target = self
+        menu.addItem(settingsItem)
         let configItem = NSMenuItem(title: "Open Config Folder",
                                     action: #selector(openConfigFolder), keyEquivalent: "")
         configItem.target = self
@@ -734,6 +741,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         minimalItem.target = self
         minimalItem.state = config.minimal ? .on : .off
         menu.addItem(minimalItem)
+        self.minimalItem = minimalItem
         let restartItem = NSMenuItem(title: "Restart CrewBar", action: #selector(restartNow), keyEquivalent: "r")
         restartItem.target = self
         menu.addItem(restartItem)
@@ -749,8 +757,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static let restartExitCode: Int32 = 75
     private var configWatch: DispatchSourceFileSystemObject?
 
-    /// Saving config.json restarts CrewBar so the new settings apply on their own.
+    /// Saving config.json applies the new settings on their own (see `reloadConfig`).
     private func watchConfig() {
+        configWatch?.cancel()
         let path = Config.directory.appendingPathComponent("config.json").path
         let fd = open(path, O_EVTONLY)
         guard fd >= 0 else { return }
@@ -758,13 +767,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                                                eventMask: [.write, .delete, .rename], queue: .main)
         source.setEventHandler { [weak self] in
             guard let self = self, Date() > self.ignoreConfigChangesUntil else { return }
-            log.info("config.json changed; restarting")
             // Editors save in bursts; give the write a moment to finish.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.restartNow() }
+            self.ignoreConfigChangesUntil = Date().addingTimeInterval(0.5)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.reloadConfig() }
         }
         source.setCancelHandler { close(fd) }
         source.resume()
         configWatch = source
+    }
+
+    /// New settings apply in place, no restart. Only those that start or stop a watcher, or move the
+    /// bar between the Touch Bar and the strip, still restart CrewBar (about a second).
+    private func reloadConfig() {
+        let new = Config.load(), old = config
+        if new.controlStrip != old.controlStrip || new.messengers != old.messengers || new.meetings != old.meetings
+            || new.weather != old.weather || new.strip != old.strip || new.liveUsage != old.liveUsage
+            || new.notify != old.notify {
+            log.info("config.json changed; restarting for a setting that needs it")
+            restartNow()
+            return
+        }
+        log.info("config.json changed; applied live")
+        config = new
+        ClawdView.minimal = new.minimal
+        minimalItem?.state = new.minimal ? .on : .off
+        touchBarController.apply(new)
+        refresh()
+        watchConfig()   // an atomic save replaced the file: watch the new one
     }
 
     /// Tells the keep-alive script that this was a real Quit, so it stays quit.

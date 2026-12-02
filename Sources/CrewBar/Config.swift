@@ -101,6 +101,8 @@ struct Config: Decodable {
     /// Sonu dresses for the weather outside (muffler, rain, snow, wind, sun). Sends the Mac's
     /// location, rounded to ~10 km, to open-meteo.com once an hour. Asks for Location access.
     var weather: Bool = false
+    /// The bar as a floating strip above the Dock (true / false). Unset: on when this Mac has no Touch Bar.
+    var strip: Bool? = nil
 
     var enabledPacks: Set<AppPack.Kind> { Set(packs.compactMap(AppPack.Kind.init(rawValue:))) }
 
@@ -125,7 +127,7 @@ struct Config: Decodable {
 
     // Let people omit keys they don't care about in config.json.
     private enum CodingKeys: String, CodingKey {
-        case skills, terminalBundleIDs, showUsage, staleMinutes, sleepMinutes, packs, everyday, controlStrip, claudeEverywhere, notify, notifyAfterSeconds, liveUsage, minimal, messengers, meetings, weather
+        case skills, terminalBundleIDs, showUsage, staleMinutes, sleepMinutes, packs, everyday, controlStrip, claudeEverywhere, notify, notifyAfterSeconds, liveUsage, minimal, messengers, meetings, weather, strip
     }
 
     init() {}
@@ -149,5 +151,6 @@ struct Config: Decodable {
         messengers = try c.decodeIfPresent(Bool.self, forKey: .messengers) ?? defaults.messengers
         meetings = try c.decodeIfPresent(Bool.self, forKey: .meetings) ?? defaults.meetings
         weather = try c.decodeIfPresent(Bool.self, forKey: .weather) ?? defaults.weather
+        strip = try c.decodeIfPresent(Bool.self, forKey: .strip)
     }
 }

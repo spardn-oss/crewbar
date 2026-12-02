@@ -6,7 +6,7 @@ SIGN_DIR = $(HOME)/.crewbar-signing
 SIGN_KC = $(SIGN_DIR)/signing.keychain-db
 SIGN_NAME = CrewBar Local Signing
 
-.PHONY: all build universal bundle install uninstall test signing release clean
+.PHONY: all build universal bundle install uninstall test signing release pkg clean
 
 all: bundle
 
@@ -87,6 +87,24 @@ release:
 	cp hooks/crewbar-relay.sh hooks/crewbar-statusline.sh hooks/crewbar-keepalive.sh dist/CrewBar-$(VERSION)/hooks/
 	cd dist && ditto -c -k --norsrc --noextattr --keepParent CrewBar-$(VERSION) CrewBar-$(VERSION).zip
 	@shasum -a 256 dist/CrewBar-$(VERSION).zip
+
+# A double-click installer: the same universal app, hooks and install.sh, run by macOS
+# Installer for the signed-in user (packaging/pkg/postinstall). No admin password.
+pkg:
+	$(MAKE) universal
+	$(MAKE) bundle BUILD_DONE=1
+	$(BINARY) --selftest
+	rm -rf build/pkg && mkdir -p build/pkg/scripts/hooks build/pkg/resources dist
+	cp -R $(BUNDLE) install.sh build/pkg/scripts/
+	cp hooks/crewbar-relay.sh hooks/crewbar-statusline.sh hooks/crewbar-keepalive.sh build/pkg/scripts/hooks/
+	cp packaging/pkg/postinstall build/pkg/scripts/
+	chmod +x build/pkg/scripts/postinstall build/pkg/scripts/install.sh
+	cp packaging/pkg/welcome.html packaging/pkg/conclusion.html packaging/pkg/handshake.jpg build/pkg/resources/
+	cp LICENSE build/pkg/resources/LICENSE.txt
+	sed 's/VERSION/$(VERSION)/' packaging/pkg/distribution.xml > build/pkg/distribution.xml
+	pkgbuild --nopayload --scripts build/pkg/scripts --identifier dev.crewbar.app --version $(VERSION) build/pkg/crewbar-component.pkg
+	productbuild --distribution build/pkg/distribution.xml --resources build/pkg/resources --package-path build/pkg dist/CrewBar-$(VERSION).pkg
+	@shasum -a 256 dist/CrewBar-$(VERSION).pkg
 
 clean:
 	rm -rf .build build dist

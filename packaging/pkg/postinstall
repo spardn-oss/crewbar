@@ -1,0 +1,16 @@
+#!/bin/bash
+# CrewBar.pkg: the package carries the app, the hooks and install.sh, and runs that same
+# install.sh as the signed-in user (app → ~/Applications, Claude Code hooks with a backup,
+# start at login), so the .pkg and `make install` install exactly the same way.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if [ "$(id -u)" -ne 0 ]; then
+  exec /bin/bash ./install.sh
+fi
+
+# Installed for all users (root): run it for the person at the screen, in their session.
+user="$(stat -f%Su /dev/console)"
+uid="$(id -u "$user")"
+[ "$uid" -ne 0 ] || { echo "No user signed in at the screen; can't set up CrewBar." >&2; exit 1; }
+exec launchctl asuser "$uid" sudo -u "$user" -H /bin/bash ./install.sh
