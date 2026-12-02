@@ -72,7 +72,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // Control Strip
     private static let stripID = NSTouchBarItem.Identifier("dev.crewbar.strip")
-    private let stripClawd = ClawdView(frame: NSRect(x: 0, y: 0, width: 46, height: 30))
+    /// Sonu, the pet in the Control Strip (usage, time left, battery; moods from Claude and the Mac).
+    private let stripClawd = SonuView(frame: NSRect(x: 0, y: 0, width: 88, height: 30))
     private var stripActive = false
     private var stripItem: NSCustomTouchBarItem?
 
@@ -387,10 +388,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Control Strip
 
+    /// What Sonu says, in turns: usage, time left and reset, weekly, battery.
+    static func sonuLines(_ l: PlanLimits, _ c: Conditions, stale: Bool, now: Date) -> [(String, String, NSColor)] {
+        var out: [(String, String, NSColor)] = []
+        func left(_ d: Date?) -> String {
+            guard let d = d else { return "" }
+            let m = max(0, Int(d.timeIntervalSince(now) / 60))
+            return m >= 60 ? "\(m / 60)h \(String(format: "%02d", m % 60))m left" : "\(m)m left"
+        }
+        if let w = l.fiveHour {
+            out.append(("\(Int(w.used.rounded()))% · 5h", w.used >= 100 ? "resets " + PlanLimits.resetText(w.resetsAt, wide: false, now: now) : left(w.resetsAt),
+                        stale ? NSColor(white: 0.55, alpha: 1) : PlanLimits.color(w.used)))
+        }
+        if let w = l.weekly { out.append(("Week \(Int(w.used.rounded()))%", "resets " + PlanLimits.resetText(w.resetsAt, wide: false, now: now), PlanLimits.color(w.used))) }
+        if let b = c.battery { out.append(("Battery \(b)%", c.onPower ? "charging" : b <= Everyday.lowBattery ? "plug in soon" : "on battery", .white)) }
+        return out
+    }
+
     private func setUpControlStrip() {
         guard config.controlStrip else { return }
-        stripClawd.compact = true
-        stripClawd.slappable = false
         stripClawd.onTap = { [weak self] in
             guard let self = self else { return }
             // Claude running and you're in another app: show (or hide) the Claude bar over it.
@@ -439,11 +455,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let busy: Set<ClawdView.Mood> = [.thinking, .researching, .editing, .running, .skills, .agents, .compacting]
         let claudeBusy = claudeLook.flatMap { busy.contains($0.mood) ? $0.mood : nil }
         stripClawd.mood = Everyday.mood(base: claudeBusy, conditions, now: now)
-        stripClawd.focusLeft = Everyday.focusLeft(conditions, now: now)
         let liveNow = planLimits.current(at: now)
-        stripClawd.stripPercent = liveNow.fiveHour.map { w in
-            ("\(Int(w.used.rounded()))%", liveNow.isStale(at: now) ? NSColor(white: 0.55, alpha: 1) : PlanLimits.color(w.used))
-        }
+        stripClawd.usage = liveNow.fiveHour?.used
+        stripClawd.lines = Self.sonuLines(liveNow, conditions, stale: liveNow.isStale(at: now), now: now)
 
         let limits = planLimits.current(at: now)
 
@@ -524,7 +538,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             claudeName: s0.map { Sessions.title(of: $0, now: now) },
             battery: conditions.battery)
         // Claude's chip on the bar carries the usage %: the strip Clawd drops its own, so it shows once.
-        if state.claude != nil { stripClawd.stripPercent = nil }
+        // Claude's chip on the bar shows the usage: Sonu skips it, so it shows once.
+        if state.claude != nil { stripClawd.lines = stripClawd.lines.filter { !$0.0.hasSuffix("· 5h") } }
         touchBarController.show(.everyday(state))
         restoreStrip()
     }
