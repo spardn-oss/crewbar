@@ -10,8 +10,7 @@ import AppKit
 /// colour shimmer on his curl, a small hop when his value changes.
 /// With config "weather": a muffler when cold, snow, rain, wind streaks, or sweat and sun when hot.
 /// Gestures: tap (big smile, next value), double tap (a surprised spin, then onTap), hold (cuddles,
-/// then onLongPress, then naps ~20 s), drag sideways (floats along, drifts back). Disturb him (4+ taps
-/// in 2 s, or a tap or drag while he sleeps) and he's angry for 3 s, then a "hmph". Touch rules: docs/TOUCH.md.
+/// then onLongPress, then naps ~20 s), drag sideways (floats along, drifts back). Disturb him (3 quick taps, or a tap or drag while he sleeps) and he's angry for 3 s, then a "hmph". Touch rules: docs/TOUCH.md.
 final class SonuView: NSView {
     var onTap: (() -> Void)?
     var onLongPress: (() -> Void)?
@@ -40,7 +39,7 @@ final class SonuView: NSView {
     /// What follows the current reaction (angry → hmph, cuddle → nap), and recent tap times.
     private var next: (String, Double)?, taps: [CFTimeInterval] = []
     private var asleep: Bool { ["drift", "night", "limit", "nap"].contains(shownMood) }
-    private var lastTap: CFTimeInterval = 0, startX: CGFloat = 0, dragX: CGFloat = 0, dragging = false, held = false
+    private var doubleTimer: Timer?, startX: CGFloat = 0, dragX: CGFloat = 0, dragging = false, held = false
     private var look: CGFloat = 0, lookUntil: CFTimeInterval = 0, blinkAt: CFTimeInterval = 0
     private var idleAt = CACurrentMediaTime() + 90   // next yawn / stretch / look-around
     /// His colour now (r, g, b), easing toward the mood's tint; a hop starts when the shown value changes.
@@ -51,7 +50,7 @@ final class SonuView: NSView {
     static func tint(_ m: String) -> (CGFloat, CGFloat, CGFloat) {
         switch m {
         case "done": return (1.0, 0.83, 0.72)
-        case "angry": return (1.0, 0.58, 0.46)
+        case "angry": return (0.98, 0.36, 0.34)
         case "hmph": return (0.96, 0.8, 0.68)
         case "nap": return (0.8, 0.77, 0.95)
         case "tickle", "cuddle", "spin": return (1.0, 0.78, 0.85)
@@ -69,7 +68,7 @@ final class SonuView: NSView {
     override var isFlipped: Bool { true }
     override init(frame: NSRect) { super.init(frame: frame); allowedTouchTypes = [.direct] }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
-    deinit { timer?.invalidate(); holdTimer?.invalidate() }
+    deinit { timer?.invalidate(); holdTimer?.invalidate(); doubleTimer?.invalidate() }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
@@ -120,15 +119,35 @@ final class SonuView: NSView {
         guard !blocked, !held, !dragging else { return }
         let now = CACurrentMediaTime()
         taps = taps.filter { now - $0 < 2 } + [now]
-        let annoyed = asleep || shownMood == "angry" || taps.count >= 4   // woken up, or poked too much
-        if now - lastTap < 0.32 {   // double tap: undo the first tap's value step, spin, open the home bar
-            extraUntil = 0; lastTap = 0
-            if annoyed { disturb() } else { act("spin", 0.9) }
-            onTap?(); return
+        let annoyed = asleep || shownMood == "angry"   // woken up, or still cross
+        switch Self.tapCount(taps) {
+        case 1:   // tap: another value for 10 s (each tap the next one), and a smile
+            peekNext(now)
+            if annoyed { disturb() } else { act("tickle", 1.2) }
+        case 2:   // double tap: undo the first tap's value step; spin + home bar only if no third tap follows
+            extraUntil = 0
+            doubleTimer?.invalidate()
+            doubleTimer = Timer.duringTouches(Self.tapGap, repeats: false) { [weak self] _ in
+                guard let self = self else { return }
+                if !annoyed { self.act("spin", 0.9) }
+                self.onTap?()
+            }
+        default:   // three (or more) quick taps: that's too much
+            doubleTimer?.invalidate(); doubleTimer = nil
+            disturb()
         }
-        lastTap = now
-        peekNext(now)   // tap: another value for 10 s (each tap the next one)
-        if annoyed { disturb() } else { act("tickle", 1.2) }
+    }
+    /// Taps closer than this belong together; a double tap waits this long for a third.
+    static let tapGap: CFTimeInterval = 0.4
+    /// How many taps in the current burst (each within `tapGap` of the last, all within 1.2 s).
+    static func tapCount(_ taps: [CFTimeInterval]) -> Int {
+        guard let last = taps.last else { return 0 }
+        var n = 1
+        for (a, b) in zip(taps.dropLast().reversed(), taps.reversed()) {
+            guard b - a < tapGap, last - a <= 1.2 else { break }
+            n += 1
+        }
+        return n
     }
     private func act(_ r: String, _ secs: Double) { react = r; reactUntil = CACurrentMediaTime() + secs; if r != "cuddle" { next = nil } }
     /// Angry for 3 s (stomps, steams), then a sulky "hmph".
@@ -166,7 +185,8 @@ final class SonuView: NSView {
         if t > blinkAt + 0.18 { blinkAt = t + 4 + Double.random(in: 0...5) }
         if !dragging { dragX *= 0.85 }
         let goal = Self.tint(m)   // ease into the mood's colour over ~1 s
-        tint = (tint.0 + (goal.0 - tint.0) * 0.08, tint.1 + (goal.1 - tint.1) * 0.08, tint.2 + (goal.2 - tint.2) * 0.08)
+        let e: CGFloat = m == "angry" ? 0.4 : 0.08   // anger flushes red at once
+        tint = (tint.0 + (goal.0 - tint.0) * e, tint.1 + (goal.1 - tint.1) * e, tint.2 + (goal.2 - tint.2) * e)
         if let l = lines.isEmpty ? nil : lines[min(shownLine, lines.count - 1)], l.0 + l.1 != shownText {
             if !shownText.isEmpty { hopAt = t }   // a new value: a little hop
             shownText = l.0 + l.1
@@ -192,7 +212,13 @@ final class SonuView: NSView {
         if hop >= 0 && hop < 1 { lift -= sin(hop * .pi) * 16 }
         if m == "spin" { rot = (1 - (reactUntil - t) / 0.9) * 360 }
         if m == "drift" || m == "night" { rot = -80; lift = -58 + sin(t * 1.1) * 6 }
-        if m == "angry" { lift = -abs(sin(t * 9)) * 8; rot = sin(t * 18) * 2 }   // a little stomp
+        if m == "angry" {   // three cross hops (squashed on landing), then a stomp
+            let p = 3 - (reactUntil - t)
+            if p < 1.5 {
+                let f = (p / 0.5).truncatingRemainder(dividingBy: 1)
+                lift = -sin(f * .pi) * 40; sx = 1 + 0.16 * max(0, 1 - f * 5)
+            } else { lift = -abs(sin(t * 9)) * 6; rot = sin(t * 18) * 3 }
+        }
         if m == "hmph" { rot = -7 }
         if m == "nap" { lift = 4 + sin(t * 0.7) * 3; rot = 6 }
         let tr = NSAffineTransform()

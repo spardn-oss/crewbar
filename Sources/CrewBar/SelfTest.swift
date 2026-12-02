@@ -110,6 +110,9 @@ enum SelfTest {
         let sonuL = AppDelegate.sonuLines(PlanLimits(fiveHour: .init(used: 71, resetsAt: Date().addingTimeInterval(3700)), weekly: .init(used: 40, resetsAt: Date()), updatedAt: Date()),
                                        stale: false, now: Date())
         precondition(sonuL.map { $0.1 } == ["5h", "left", "week"] && sonuL.first?.0 == "71%", "Sonu's lines: usage, time left, week (no battery)")
+        // Sonu's taps: one, a double, three quick ones (anger); a slow tap starts a new burst.
+        precondition(SonuView.tapCount([5]) == 1 && SonuView.tapCount([5, 5.2]) == 2 && SonuView.tapCount([5, 5.2, 5.5]) == 3, "tap bursts")
+        precondition(SonuView.tapCount([5, 5.7]) == 1 && SonuView.tapCount([5, 5.2, 5.9, 6.1]) == 2 && SonuView.tapCount([4, 4.35, 4.7, 5.05, 5.4]) == 4, "tap gaps and the 1.2 s window")
         // Weather codes and open-meteo's reply → Sonu's outfit.
         precondition(WeatherNow.isSnow(code: 71) && WeatherNow.isSnow(code: 86) && !WeatherNow.isSnow(code: 61) && !WeatherNow.isSnow(code: 0))
         precondition(WeatherNow.isRain(code: 51) && WeatherNow.isRain(code: 67) && WeatherNow.isRain(code: 82) && !WeatherNow.isRain(code: 3) && !WeatherNow.isRain(code: 95))
