@@ -478,7 +478,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             log.info("claude bar: \(shown.id, privacy: .public) mood \(look.mood.rawValue, privacy: .public) asking \(s.permission != nil)")
             // Outside the terminal, keys can't answer prompts, so the bar offers "Go to Claude" instead.
             let took = s.work.steps.first.map { Notifier.duration((s.doneAt ?? now).timeIntervalSince($0.at)) }
-            let note = !inTerminal && justDone && s.permission == nil && s.question == nil
+            let note = !inTerminal && justDone && s.doneAt != finishedDismissed && s.permission == nil && s.question == nil
                 ? "Finished ✓" + (took.map { " · took \($0)" } ?? "") : nil
             touchBarController.show(.claude(.init(look: look, tool: s.tool, turnStart: s.turnStart,
                                                   permission: s.permission, limits: limits, work: s.work,
