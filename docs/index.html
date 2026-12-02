@@ -110,6 +110,23 @@ header .links a:hover{color:var(--fg)}
 .works{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 28px;padding-bottom:40px;color:var(--fg2);font-size:.95rem}
 .works span{color:var(--muted)}
 .works b{font-weight:500;color:var(--fg)}
+/* live demo */
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;margin-top:28px;padding:4px;border-radius:12px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.seg button,.states button{font:500 .92rem var(--body);border:0;cursor:pointer;color:var(--fg2);background:transparent;border-radius:8px;padding:8px 14px;transition:background-color .15s cubic-bezier(.22,1,.36,1),color .15s}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}
+.states{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.states button{box-shadow:inset 0 0 0 1px var(--line);background:var(--card)}
+.states button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);box-shadow:none}
+.states[hidden]{display:none}
+.device{margin-top:20px;border-radius:18px;padding:28px 24px;display:grid;place-items:center;min-height:150px;transition:background-color .2s}
+.device img{width:100%;border-radius:8px}
+.device[data-where="tb"]{background:linear-gradient(#2a2d33,#1b1d22);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.device[data-where="tb"] img{background:#000;padding:6px;border-radius:10px}
+.device[data-where="mac"]{background:linear-gradient(160deg,#3a5a8c,#8aa4cc);padding-top:60px}
+.device[data-where="win"]{background:linear-gradient(170deg,#1b2a48,#3d5688);padding-bottom:56px;position:relative}
+.device[data-where="win"]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:rgba(20,24,36,.9);border-radius:0 0 18px 18px}
+.device[data-where="mac"] img,.device[data-where="win"] img{max-width:760px}
+.caption{margin-top:12px;color:var(--fg2);min-height:1.6em}
 /* sections */
 section{padding-block:88px}
 section .lead{color:var(--fg2);font-size:1.1rem;max-width:40rem;margin-top:14px}
@@ -154,6 +171,7 @@ footer a{color:var(--fg2)}
         CrewBar
       </a>
       <div class="links">
+        <a href="#live">Live demo</a>
         <a href="#features">Features</a>
         <a href="#download">Download</a>
         <a href="#faq">FAQ</a>
@@ -183,6 +201,23 @@ footer a{color:var(--fg2)}
 </div>
 
 <main>
+<section id="live">
+  <div class="wrap">
+    <h2>See it live</h2>
+    <p class="lead">Real captures, not mockups. Pick where it runs, then tap through what the bar does.</p>
+    <div class="seg" role="group" aria-label="Where CrewBar runs">
+      <button type="button" data-where="tb" aria-pressed="true">Touch Bar</button>
+      <button type="button" data-where="mac" aria-pressed="false">Mac without a Touch Bar</button>
+      <button type="button" data-where="win" aria-pressed="false">Windows</button>
+    </div>
+    <div class="device" id="device" data-where="tb">
+      <img id="live-img" src="real-touchbar.png" width="1970" height="122" alt="">
+    </div>
+    <p class="caption" id="live-caption" aria-live="polite"></p>
+    <div class="states" role="group" aria-label="What the bar shows" id="states"></div>
+  </div>
+</section>
+
 <section id="features">
   <div class="wrap">
     <h2>Everything Claude Code is doing, at a glance</h2>
@@ -307,6 +342,57 @@ footer a{color:var(--fg2)}
   var ua = navigator.userAgent, a = document.getElementById('dl-main'), l = document.getElementById('dl-label');
   if (/Windows/i.test(ua)) { a.href = 'https://github.com/spardn-oss/crewbar/releases/download/v1.17.0/CrewBar-Setup-1.17.0.exe'; l.textContent = 'Download for Windows'; }
   else if (!/Mac/i.test(ua)) { a.href = '#download'; l.textContent = 'See downloads'; }
+})();
+
+// See it live: real captures; Touch Bar states cycle on their own until someone picks one.
+(function () {
+  var where = {
+    tb: { src: 'real-touchbar.png', w: 1970, h: 122, alt: 'The real Touch Bar while Claude runs make: Clawd, the work map, the step and 5-hour usage', cap: 'On the Touch Bar: Clawd, the work map, the step in hand and your 5-hour usage, with the pet in the Control Strip.' },
+    mac: { src: 'real-mac-strip.png', w: 1224, h: 95, alt: 'The real floating strip on a Mac without a Touch Bar while Claude works', cap: 'On a Mac without a Touch Bar: the same bar floats above the Dock, with Sonu at the end.' },
+    win: { src: 'real-windows-strip.png', w: 1100, h: 100, alt: 'The real Windows strip asking to allow a command, with Allow once, Always and Reject', cap: 'On Windows: above the taskbar. Here Claude asks to run a command, and one click answers.' }
+  };
+  var states = [
+    ['Claude working', 'work.gif', 1560, 60, 'Clawd powers up while the work map lights each tool Claude uses.'],
+    ['Peeks into an app', 'peek.gif', 2520, 120, 'In another app the app keeps its own buttons; Clawd climbs onto the end and acts out the work.'],
+    ['Permission', 'permission.png', 1560, 60, 'Claude asks for permission: Allow once, hold for Always, or Reject.'],
+    ['Question', 'question.png', 1560, 60, 'A multiple-choice question from Claude becomes buttons.'],
+    ['Minimal', 'minimal.png', 1560, 60, 'Minimal mode: still characters, just the session, the step and your usage.'],
+    ['Desktop crew', 'desktop.gif', 2216, 120, 'No window open: the whole crew at home, visiting each other.'],
+    ['Excel', 'excel.png', 2520, 120, 'Benny in Excel: Sum, Filter, Fill down, Today and more.'],
+    ['Google Sheets', 'sheets.png', 2520, 120, 'Benny in Google Sheets: fill, date, percent, currency.'],
+    ['Gmail', 'gmail.png', 2520, 120, 'Pip in Gmail: Compose, Reply, Forward, Archive.'],
+    ['Teams', 'teams.png', 2520, 120, 'Bao in a headset during a Teams call: Mute, Camera, Raise hand, Leave.'],
+    ['Instagram', 'instagram.png', 2520, 120, 'Flo the flamingo on Instagram: previous, next, scroll, refresh.'],
+    ['System Settings', 'settings.png', 2520, 120, 'Moe the mole fixing things in System Settings.'],
+    ['Any other app', 'mimi.png', 2520, 120, 'Mimi the chameleon holds up the app\'s logo and takes its colours.'],
+    ['Tantrum', 'tantrum.png', 1010, 60, 'Tap a character six times fast and it throws a tantrum across the bar.']
+  ];
+  var img = document.getElementById('live-img'), cap = document.getElementById('live-caption'),
+      dev = document.getElementById('device'), box = document.getElementById('states'), timer = null, i = -1;
+  function show(src, w, h, alt, text) { img.src = src; img.width = w; img.height = h; img.alt = alt; cap.textContent = text; }
+  function pick(n) {
+    i = n; var st = states[n];
+    show(st[1], st[2], st[3], st[0] + ': ' + st[4], st[4]);
+    [].forEach.call(box.children, function (b, k) { b.setAttribute('aria-pressed', k === n); });
+  }
+  states.forEach(function (st, n) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = st[0]; b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', function () { stop(); pick(n); });
+    box.appendChild(b);
+  });
+  function stop() { if (timer) { clearInterval(timer); timer = null; } }
+  document.querySelectorAll('.seg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      stop();
+      document.querySelectorAll('.seg button').forEach(function (o) { o.setAttribute('aria-pressed', o === b); });
+      var k = b.dataset.where, p = where[k]; dev.dataset.where = k;
+      box.hidden = k !== 'tb';
+      if (k === 'tb') pick(0); else show(p.src, p.w, p.h, p.alt, p.cap);
+    });
+  });
+  show(where.tb.src, where.tb.w, where.tb.h, where.tb.alt, where.tb.cap);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    timer = setInterval(function () { pick((i + 1) % states.length); }, 4000);
 })();
 </script>
 </body>
