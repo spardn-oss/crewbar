@@ -218,6 +218,7 @@ Screen off. It closes by itself after 10 seconds.
 the bar shows **Ignore** next to **Go to Claude**. Ignore gives the app its bar back
 until that session asks something new; the small Clawd keeps a "?", and tapping it
 shows the prompt again.
+The "Finished ✓" bar has **Close** in the same place.
 
 **On the desktop** (Finder in front with no Finder window open) the whole crew
 lives on the bar, each at home: Kiki on her perch, Mochi asleep on a cushion,
