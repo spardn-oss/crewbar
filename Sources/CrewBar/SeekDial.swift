@@ -57,7 +57,7 @@ final class SeekDial: NSView {
         lastX = x; startX = x; lastT = CACurrentMediaTime(); vel = 0; push = 0; total = 0; moved = false
         // Hold still half a second: switch mode.
         holdTimer?.invalidate()
-        holdTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: false) { [weak self] _ in
+        holdTimer = Timer.duringTouches(0.5, repeats: false) { [weak self] _ in
             guard let self = self, !self.moved else { return }
             Self.speedMode.toggle()
             self.flash(Self.speedMode ? "Push to speed" : "Scroll wheel")
@@ -86,7 +86,7 @@ final class SeekDial: NSView {
         lastX = nil; push = 0
         repeatT?.invalidate(); repeatT = nil
         if !Self.speedMode && moved && abs(vel) > 1.5 {           // a flick: keep spinning, slowing down
-            spin = Timer.scheduledTimer(withTimeInterval: 1.0 / 60, repeats: true) { [weak self] t in
+            spin = Timer.duringTouches(1.0 / 60, repeats: true) { [weak self] t in
                 guard let self = self else { t.invalidate(); return }
                 self.turn(self.vel); self.vel *= 0.93
                 if abs(self.vel) < 0.6 { t.invalidate(); self.spin = nil }
@@ -116,7 +116,7 @@ final class SeekDial: NSView {
     private func startRepeating() {
         repeatT?.invalidate()
         var next = CACurrentMediaTime()
-        repeatT = Timer.scheduledTimer(withTimeInterval: 1.0 / 32, repeats: true) { [weak self] _ in
+        repeatT = Timer.duringTouches(1.0 / 32, repeats: true) { [weak self] _ in
             guard let self = self, abs(self.push) > 10 else { return }
             let now = CACurrentMediaTime()
             guard now >= next else { return }

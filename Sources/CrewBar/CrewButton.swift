@@ -169,7 +169,7 @@ final class CrewButton: NSView {
         CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .linear))
         fill.frame = NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height)
         CATransaction.commit()
-        holdTimer = Timer.scheduledTimer(withTimeInterval: holdDuration, repeats: false) { [weak self] _ in
+        holdTimer = Timer.duringTouches(holdDuration, repeats: false) { [weak self] _ in
             guard let self = self else { return }
             self.holdTimer = nil
             self.scale(to: 1, spring: true)
@@ -263,4 +263,14 @@ enum TouchGate {
     static func blocked(_ e: NSEvent) -> Bool { saw(e); return recent }
     /// A second finger or a swipe just now. (No "is any finger still down" check: one stuck touch would block every tap.)
     static var recent: Bool { let now = CACurrentMediaTime(); return now < multiUntil || now < swipeUntil }
+}
+
+extension Timer {
+    /// A timer that also runs while a finger is on the Touch Bar (plain scheduled timers wait until it lifts).
+    @discardableResult
+    static func duringTouches(_ interval: TimeInterval, repeats: Bool, _ block: @escaping (Timer) -> Void) -> Timer {
+        let t = Timer(timeInterval: interval, repeats: repeats, block: block)
+        RunLoop.main.add(t, forMode: .common)
+        return t
+    }
 }
