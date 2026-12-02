@@ -9,8 +9,9 @@ import AppKit
 /// Big glossy eyes under sleepy lids (wide with sparkles on a tap), a soft tint by mood, a slow
 /// colour shimmer on his curl, a small hop when his value changes.
 /// With config "weather": a muffler when cold, snow, rain, wind streaks, or sweat and sun when hot.
-/// Gestures: tap (giggles, next value), double tap (a surprised spin, then onTap), hold (cuddles,
-/// then onLongPress), drag sideways (floats along, drifts back). Touch rules: docs/TOUCH.md.
+/// Gestures: tap (big smile, next value), double tap (a surprised spin, then onTap), hold (cuddles,
+/// then onLongPress, then naps ~20 s), drag sideways (floats along, drifts back). Disturb him (4+ taps
+/// in 2 s, or a tap or drag while he sleeps) and he's angry for 3 s, then a "hmph". Touch rules: docs/TOUCH.md.
 final class SonuView: NSView {
     var onTap: (() -> Void)?
     var onLongPress: (() -> Void)?
@@ -36,6 +37,9 @@ final class SonuView: NSView {
     }
     private var timer: Timer?, holdTimer: Timer?
     private var react: String?, reactUntil: CFTimeInterval = 0
+    /// What follows the current reaction (angry → hmph, cuddle → nap), and recent tap times.
+    private var next: (String, Double)?, taps: [CFTimeInterval] = []
+    private var asleep: Bool { ["drift", "night", "limit", "nap"].contains(shownMood) }
     private var lastTap: CFTimeInterval = 0, startX: CGFloat = 0, dragX: CGFloat = 0, dragging = false, held = false
     private var look: CGFloat = 0, lookUntil: CFTimeInterval = 0, blinkAt: CFTimeInterval = 0
     private var idleAt = CACurrentMediaTime() + 90   // next yawn / stretch / look-around
@@ -47,6 +51,9 @@ final class SonuView: NSView {
     static func tint(_ m: String) -> (CGFloat, CGFloat, CGFloat) {
         switch m {
         case "done": return (1.0, 0.83, 0.72)
+        case "angry": return (1.0, 0.58, 0.46)
+        case "hmph": return (0.96, 0.8, 0.68)
+        case "nap": return (0.8, 0.77, 0.95)
         case "tickle", "cuddle", "spin": return (1.0, 0.78, 0.85)
         case "warn": return (0.98, 0.84, 0.6)
         case "night", "drift", "limit": return (0.8, 0.77, 0.95)
@@ -72,6 +79,7 @@ final class SonuView: NSView {
         timer = Timer.duringTouches(1.0 / 12, repeats: true) { [weak self] _ in
             guard let self = self, !self.isHiddenOrHasHiddenAncestor else { return }
             let now = CACurrentMediaTime()
+            if let n = self.next, now >= self.reactUntil { self.next = nil; self.act(n.0, n.1) }
             if now - self.lineAt > Self.lineSeconds { self.idx += 1; self.peekNext(now) }
             if self.wasExtra && now >= self.extraUntil { self.wasExtra = false; self.lineAt = now }   // back to usage, with a fade
             if now > self.idleAt {   // a small action every 2–5 minutes, only when nothing else is going on
@@ -98,12 +106,12 @@ final class SonuView: NSView {
         holdTimer = Timer.duringTouches(0.6, repeats: false) { [weak self] _ in
             guard let self = self, !self.dragging else { return }
             self.held = true
-            self.act("cuddle", 2.6)
+            self.act("cuddle", 2.6); self.next = ("nap", 20)   // a cuddle, then a short nap
             self.onLongPress?()
         }
     }
     private func drag(_ x: CGFloat) {
-        if abs(x - startX) > 6 { dragging = true; holdTimer?.invalidate() }
+        if abs(x - startX) > 6 && !dragging { dragging = true; holdTimer?.invalidate(); if asleep { disturb() } }
         if dragging { dragX = max(-12, min(12, x - startX)) }
     }
     private func end(blocked: Bool) {
@@ -111,15 +119,20 @@ final class SonuView: NSView {
         defer { dragging = false }
         guard !blocked, !held, !dragging else { return }
         let now = CACurrentMediaTime()
+        taps = taps.filter { now - $0 < 2 } + [now]
+        let annoyed = asleep || shownMood == "angry" || taps.count >= 4   // woken up, or poked too much
         if now - lastTap < 0.32 {   // double tap: undo the first tap's value step, spin, open the home bar
             extraUntil = 0; lastTap = 0
-            act("spin", 0.9); onTap?(); return
+            if annoyed { disturb() } else { act("spin", 0.9) }
+            onTap?(); return
         }
         lastTap = now
         peekNext(now)   // tap: another value for 10 s (each tap the next one)
-        act("tickle", 0.9)
+        if annoyed { disturb() } else { act("tickle", 1.2) }
     }
-    private func act(_ r: String, _ secs: Double) { react = r; reactUntil = CACurrentMediaTime() + secs }
+    private func act(_ r: String, _ secs: Double) { react = r; reactUntil = CACurrentMediaTime() + secs; if r != "cuddle" { next = nil } }
+    /// Angry for 3 s (stomps, steams), then a sulky "hmph".
+    private func disturb() { act("angry", 3); next = ("hmph", 1.6) }
 
     // MARK: Mood
 
@@ -179,6 +192,9 @@ final class SonuView: NSView {
         if hop >= 0 && hop < 1 { lift -= sin(hop * .pi) * 16 }
         if m == "spin" { rot = (1 - (reactUntil - t) / 0.9) * 360 }
         if m == "drift" || m == "night" { rot = -80; lift = -58 + sin(t * 1.1) * 6 }
+        if m == "angry" { lift = -abs(sin(t * 9)) * 8; rot = sin(t * 18) * 2 }   // a little stomp
+        if m == "hmph" { rot = -7 }
+        if m == "nap" { lift = 4 + sin(t * 0.7) * 3; rot = 6 }
         let tr = NSAffineTransform()
         tr.translateX(by: dragX + (Self.petWidth - 240 * bounds.height / 310) / 2, yBy: 0.5)
         tr.scale(by: k)
@@ -235,36 +251,43 @@ final class SonuView: NSView {
         c.lineWidth = 14; c.lineCapStyle = .round; (felt.blended(withFraction: 0.4, of: glint) ?? felt).setStroke(); c.stroke()
         // face
         let surprised = m == "ask" || m == "spin"
-        let shut = blink || m == "limit" || m == "cuddle" || m == "drift" || m == "night" || m == "yawn" || m == "stretch"
+        let shut = blink || m == "limit" || m == "cuddle" || m == "drift" || m == "night" || m == "yawn" || m == "stretch" || m == "nap" || m == "hmph"
+        let angry = m == "angry"
         let happy = m == "done", wide = m == "tickle"   // a tap opens his sleepy eyes wide, with sparkles
         let drowsy = m == "low"
-        let fx = CGFloat(m == "drift" || m == "night" || m == "limit" ? 0 : look) + dragX * 0.5   // eyes lead a drag
+        let fx = CGFloat(m == "drift" || m == "night" || m == "limit" || m == "nap" ? 0 : m == "hmph" ? -12 : look) + dragX * 0.5   // eyes lead a drag
         let fy: CGFloat = m == "think" ? -6 : 0
-        if happy || wide || m == "cuddle" || surprised {
-            NSColor(srgbRed: 1, green: 0.56, blue: 0.64, alpha: surprised ? 0.35 : 0.55).setFill()
-            A.oval(80 + fx, 226, 14, 7).fill(); A.oval(160 + fx, 226, 14, 7).fill()
+        if happy || wide || angry || m == "cuddle" || surprised {   // blush; puffed red cheeks when angry
+            (angry ? NSColor(srgbRed: 0.95, green: 0.3, blue: 0.3, alpha: 0.6) : NSColor(srgbRed: 1, green: 0.56, blue: 0.64, alpha: surprised ? 0.35 : 0.55)).setFill()
+            let r: CGFloat = angry ? 17 : 14
+            A.oval(72 + fx, 232, r, r / 2).fill(); A.oval(168 + fx, 232, r, r / 2).fill()
         }
         for cx in [91.0, 149.0] as [CGFloat] {
             let x = cx + fx, y = 198 + fy
             if surprised {
-                let o = A.oval(x, y, 8, 8); NSColor.white.setFill(); o.fill(); line(o, 2.4)
-                Self.ink.setFill(); A.oval(x, y, 3.5, 3.5).fill()
+                let o = A.oval(x, y, 12, 12); NSColor.white.setFill(); o.fill(); line(o, 3)
+                Self.ink.setFill(); A.oval(x, y, 6, 6).fill()
             } else if shut || happy {
-                let p = NSBezierPath(); p.move(to: A.pt(x - 12, y + (happy ? 2 : 1)))
-                p.curve(to: A.pt(x + 12, y + (happy ? 2 : 1)), controlPoint1: A.pt(x, y + (happy ? -9 : 5)), controlPoint2: A.pt(x, y + (happy ? -9 : 5)))
-                p.lineCapStyle = .round; line(p, 3)
+                let p = NSBezierPath(); p.move(to: A.pt(x - 15, y + (happy ? 3 : 1)))
+                p.curve(to: A.pt(x + 15, y + (happy ? 3 : 1)), controlPoint1: A.pt(x, y + (happy ? -12 : 7)), controlPoint2: A.pt(x, y + (happy ? -12 : 7)))
+                p.lineCapStyle = .round; line(p, 4)
             } else {
-                drawEye(x: x, y: y, open: wide ? 1 : drowsy ? 0.3 : m == "warn" ? 0.72 : 0.64, sparkle: wide, t: t, felt: felt)
+                drawEye(x: x, y: y, open: wide ? 1 : drowsy ? 0.3 : angry ? 0.6 : m == "warn" ? 0.72 : 0.64, big: wide, felt: felt)
             }
-            // brows (worried when usage is high)
-            let brow = NSBezierPath(); let worry = m == "warn"
-            brow.move(to: A.pt(x - 12, y - 20 + (worry && cx > 120 ? -3 : 0))); brow.line(to: A.pt(x + 12, y - 20 + (worry && cx < 120 ? -3 : 0)))
-            brow.lineCapStyle = .round; brow.lineWidth = 2.4; NSColor(white: 0.36, alpha: 1).setStroke(); brow.stroke()
+            // brows: inner ends up when worried, down hard when angry
+            let brow = NSBezierPath(), worry: CGFloat = m == "warn" ? -4 : angry ? 9 : 0
+            brow.move(to: A.pt(x - 13, y - 30 + (cx > 120 ? worry : 0))); brow.line(to: A.pt(x + 13, y - 30 + (cx < 120 ? worry : 0)))
+            brow.lineCapStyle = .round; brow.lineWidth = angry ? 4 : 2.6; (angry ? Self.ink : NSColor(white: 0.36, alpha: 1)).setStroke(); brow.stroke()
         }
         if surprised { Self.ink.setFill(); A.oval(120 + fx, 218, 4.5, 5.5).fill() }
         else if m == "yawn" {   // a slow round yawn
             let o = max(0, sin(min(1, (3 - (reactUntil - t)) / 3) * .pi))
             let mo = A.oval(120, 220, 7, 3 + 8 * CGFloat(o)); NSColor(srgbRed: 0.45, green: 0.2, blue: 0.25, alpha: 1).setFill(); mo.fill(); line(mo, 2.4)
+        }
+        else if angry || m == "hmph" {   // a frown; a short sulky line for the hmph
+            let w: CGFloat = angry ? 12 : 7, mo = NSBezierPath(); mo.move(to: A.pt(120 - w + fx, 222))
+            mo.curve(to: A.pt(120 + w + fx, 222), controlPoint1: A.pt(120 + fx, angry ? 210 : 220), controlPoint2: A.pt(120 + fx, angry ? 210 : 220))
+            mo.lineCapStyle = .round; line(mo, 3.4)
         }
         else {
             let mo = NSBezierPath(); mo.move(to: A.pt(112 + fx, 214)); mo.curve(to: A.pt(128 + fx, 214), controlPoint1: A.pt(120 + fx, happy || wide ? 224 : m == "warn" ? 210 : 219), controlPoint2: A.pt(120 + fx, happy || wide ? 224 : m == "warn" ? 210 : 219))
@@ -276,32 +299,39 @@ final class SonuView: NSView {
         }
         if m == "ask" { sign("!", 160, -4, NSColor(srgbRed: 1, green: 0.35, blue: 0.48, alpha: CGFloat(0.6 + 0.4 * sin(t * 6)))) }
         if m == "think" { sign("?", 158, 0, NSColor(srgbRed: 0.62, green: 0.75, blue: 1, alpha: 0.9)) }
-        if m == "limit" || m == "cuddle" || m == "night" { sign("z", 168, 70 - CGFloat((t * 14).truncatingRemainder(dividingBy: 22)), NSColor(white: 0.78, alpha: 0.9), 34) }
+        if angry {   // an anger mark that throbs, and a puff of steam
+            let k = 1 + 0.15 * CGFloat(sin(t * 10))
+            NSColor(srgbRed: 0.95, green: 0.22, blue: 0.22, alpha: 1).setStroke()
+            for (dx, dy) in [(-1.0, -1.0), (1, -1), (-1, 1), (1, 1)] as [(CGFloat, CGFloat)] {
+                let c = NSPoint(x: 176 + dx * 9 * k, y: 70 + dy * 9 * k), v = NSBezierPath()
+                v.move(to: NSPoint(x: c.x + dx * 8 * k, y: c.y)); v.curve(to: NSPoint(x: c.x, y: c.y + dy * 8 * k), controlPoint1: c, controlPoint2: c)
+                v.lineWidth = 6; v.lineCapStyle = .round; v.stroke()
+            }
+            let puff = CGFloat((t * 1.5).truncatingRemainder(dividingBy: 1))
+            NSColor(white: 1, alpha: 0.7 * (1 - puff)).setFill(); A.oval(60 - 10 * puff, 70 - 30 * puff, 10 + 8 * puff, 8 + 6 * puff).fill()
+        }
+        if m == "limit" || m == "cuddle" || m == "night" || m == "nap" { sign("z", 168, 70 - CGFloat((t * 14).truncatingRemainder(dividingBy: 22)), NSColor(white: 0.78, alpha: 0.9), 34) }
         if m == "warn" || weather?.hot == true { NSColor(srgbRed: 0.5, green: 0.82, blue: 1, alpha: 0.9).setFill(); A.oval(186, 150 + CGFloat((t * 16).truncatingRemainder(dividingBy: 26)), 6, 7).fill() }
-        if m == "done" || wide { star(m == "done" ? 70 : 196, 150 - CGFloat(sin(t * 3)) * 6, 16 + 4 * CGFloat(sin(t * 5))) }
+        if m == "done" || wide { for x in [40.0, 200.0] as [CGFloat] { star(x, 150 - CGFloat(sin(t * 3 + Double(x))) * 6, 22 + 5 * CGFloat(sin(t * 5 + Double(x)))) } }
         if m == "done" || m == "cuddle" { sign("♥", 166, 96 - CGFloat((t * 12).truncatingRemainder(dividingBy: 24)), NSColor(srgbRed: 1, green: 0.42, blue: 0.54, alpha: 0.9), 34) }
         if m == "charge" { sign("⚡", 168, 130, NSColor(srgbRed: 1, green: 0.84, blue: 0.04, alpha: CGFloat(0.6 + 0.4 * sin(t * 5))), 34) }
     }
 
-    /// A big glossy kawaii eye: dark iris that deepens to navy, one big and one small catchlight,
-    /// a soft shine on the lower rim, and his sleepy lid over the top (`open`: 1 = wide awake).
-    private func drawEye(x: CGFloat, y: CGFloat, open: CGFloat, sparkle: Bool, t: Double, felt: NSColor) {
-        let A = CastArt.self, rx: CGFloat = 12, ry: CGFloat = 15, cy = y + 2
-        let iris = A.oval(x, cy, rx, ry)
-        NSGradient(starting: Self.ink, ending: NSColor(srgbRed: 0.22, green: 0.27, blue: 0.52, alpha: 1))?.draw(in: iris, angle: -90)
-        NSColor(white: 1, alpha: 0.35).setFill(); A.oval(x + 1, cy + 9, 6.5, 2.6).fill()   // lower shine
+    /// A big dark oval eye with one clear white highlight (readable at real size: ~3 × 4 pt),
+    /// under his sleepy lid (`open`: 1 = wide awake; `big`: a bigger, happier highlight).
+    private func drawEye(x: CGFloat, y: CGFloat, open: CGFloat, big: Bool, felt: NSColor) {
+        let A = CastArt.self, rx: CGFloat = 16, ry: CGFloat = 20, cy = y + 2
+        NSColor(srgbRed: 0.1, green: 0.11, blue: 0.17, alpha: 1).setFill(); A.oval(x, cy, rx, ry).fill()
         let edge = cy - ry + 2 * ry * (1 - open)   // where the lid ends
-        let twinkle: CGFloat = sparkle || (t.truncatingRemainder(dividingBy: 9)) < 0.5 ? 1.25 : 1
-        NSColor.white.setFill()
-        A.oval(x - 4, max(cy - 6, edge + 5), 4.6 * twinkle, 4.6 * twinkle).fill()          // big catchlight
-        A.oval(x + 5, cy + 6, 2.2, 2.2).fill()                                              // small catchlight
+        let h: CGFloat = big ? 8 : 6.5
+        NSColor.white.setFill(); A.oval(x - 5, max(cy - 7, edge + h + 1), h, h).fill()
         guard open < 1 else { return }
         let lid = NSBezierPath()
         lid.move(to: A.pt(x - rx - 3, cy - ry - 3)); lid.line(to: A.pt(x + rx + 3, cy - ry - 3)); lid.line(to: A.pt(x + rx + 3, edge))
         lid.curve(to: A.pt(x - rx - 3, edge), controlPoint1: A.pt(x + 4, edge + 4), controlPoint2: A.pt(x - 4, edge + 4))
         lid.close(); felt.setFill(); lid.fill()
         let rim = NSBezierPath(); rim.move(to: A.pt(x - rx - 1, edge)); rim.curve(to: A.pt(x + rx + 1, edge), controlPoint1: A.pt(x - 4, edge + 4), controlPoint2: A.pt(x + 4, edge + 4))
-        rim.lineWidth = 3; rim.lineCapStyle = .round; Self.ink.setStroke(); rim.stroke()
+        rim.lineWidth = 3.4; rim.lineCapStyle = .round; Self.ink.setStroke(); rim.stroke()
     }
 
     /// A small four-point sparkle.
@@ -356,18 +386,29 @@ final class SonuView: NSView {
         }
     }
 
+    /// SF Pro Rounded, semibold, tabular digits: the value's font at `size`.
+    static func valueFont(_ size: CGFloat) -> NSFont {
+        let base = NSFont.monospacedDigitSystemFont(ofSize: size, weight: .semibold)
+        return base.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: size) } ?? base
+    }
+    static let labelFont = NSFont.systemFont(ofSize: 6.5, weight: .semibold)
+
+    /// The value (coloured, rounded) over a small spaced caps label (muted), both on one left edge,
+    /// centred as a block in the 30 pt slot. A value too wide shrinks to fit; nothing is cut.
     private func drawLines(_ t: CFTimeInterval) {
         guard !lines.isEmpty else { return }
         let (top, bottom, color) = lines[min(shownLine, lines.count - 1)]
-        // Fade over the first 0.25 s of each line.
-        let a = CGFloat(min(1, (t - lineAt) / 0.25))
-        let x = Self.petWidth + 1, w = bounds.width - x - 1
-        let p = NSMutableParagraphStyle(); p.lineBreakMode = .byTruncatingTail
-        NSAttributedString(string: top, attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .semibold),
-                                                     .foregroundColor: color.withAlphaComponent(a), .paragraphStyle: p])
-            .draw(with: NSRect(x: x, y: 2, width: w, height: 14), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
-        NSAttributedString(string: bottom, attributes: [.font: NSFont.systemFont(ofSize: 8, weight: .medium),
-                                                        .foregroundColor: NSColor(white: 0.6, alpha: a), .paragraphStyle: p])
-            .draw(with: NSRect(x: x, y: 16, width: w, height: 12), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+        let a = CGFloat(min(1, (t - lineAt) / 0.25))   // fade over the first 0.25 s of each line
+        let x = Self.petWidth + 2, w = bounds.width - x - 0.5
+        var vf = Self.valueFont(12)
+        let natural = NSAttributedString(string: top, attributes: [.font: vf]).size().width
+        if natural > w { vf = Self.valueFont(12 * w / natural) }
+        // Baselines at 15.5 and 24.5: cap tops ~7, label bottom 24.5, so the block sits mid-slot.
+        NSAttributedString(string: top, attributes: [.font: vf, .foregroundColor: color.withAlphaComponent(a)])
+            .draw(at: NSPoint(x: x, y: 15.5 - vf.ascender))
+        var lf = Self.labelFont, label = NSAttributedString(string: bottom.uppercased(), attributes: [.font: lf, .kern: 0.7])
+        if label.size().width > w { lf = NSFont.systemFont(ofSize: 6.5 * w / label.size().width, weight: .semibold) }   // "to reset"
+        NSAttributedString(string: bottom.uppercased(), attributes: [.font: lf, .kern: 0.7, .foregroundColor: NSColor(white: 0.58, alpha: a)])
+            .draw(at: NSPoint(x: x + 0.5, y: 24.5 - lf.ascender))
     }
 }
