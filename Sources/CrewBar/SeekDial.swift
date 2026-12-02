@@ -148,6 +148,8 @@ final class SeekDial: NSView {
     /// The wheel turned by dx points: move the video (or press the player's keys).
     private func turn(_ dx: CGFloat) {
         off += dx
+        // Like pulling a timeline under your finger: right to left goes forward, left to right back.
+        let dx = -dx
         if live, let v = video, let cur = now {
             // 1 s per 2 pt; a fast drag or flick covers 6× the ground.
             let fast: Double = abs(vel) > 6 ? 6 : 1
