@@ -9,7 +9,7 @@
 <meta name="author" content="Akash Mondal">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://spardn-oss.github.io/crewbar/">
-<meta name="theme-color" content="#0e0c0a">
+<meta name="theme-color" content="#0b0d14">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CrewBar">
 <meta property="og:title" content="CrewBar: watch Claude Code work, from a bar on your screen">
@@ -57,125 +57,100 @@
 }
 </script>
 <style>
-/* Layout: a warm, dark, late-afternoon room (after the Worldline template): sun beams, drifting dust, cream text,
-   one lamp-orange accent; a scroll story zooms from the desk onto the real bar. */
+/* Layout: an ink hero (the bar's own world) over a quiet page; one cobalt accent, one marigold spark. */
 :root{
-  --bg:#0e0c0a; --card:#16130f; --card2:#1d1914; --fg:#f3ede4; --fg2:#c9bfb1; --muted:#9b9083; --line:rgba(243,237,228,.09);
+  --bg:#f5f7fa; --card:#ffffff; --fg:#111827; --fg2:#4b5565; --muted:#6b7487; --line:rgba(17,24,39,.08);
   --ink:#0b0d14; --ink2:#11141c; --on-ink:#eef0f5; --on-ink2:#a3a9b8;
-  --accent:#ffb547; --peach:#f2a46b; --cream:#f3ede4; --cream-ink:#14110e;
+  --accent:#2b5fd9; --accent-ink:#ffffff; --lamp:#ffb547;
   --display:"Bricolage Grotesque",system-ui,sans-serif; --body:"Figtree",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
-  color-scheme:dark;
 }
+@media (prefers-color-scheme:dark){:root{--bg:#0b0d14;--card:#11141c;--fg:#eef0f5;--fg2:#a3a9b8;--muted:#8a92a6;--line:rgba(238,240,245,.08);--ink:#07080d;--ink2:#0e1118;color-scheme:dark}}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 var(--body)}
 a{color:var(--accent)}
 img{max-width:100%;height:auto;display:block}
-.wrap{max-width:1160px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
 h1,h2,h3{font-family:var(--display);font-weight:500;margin:0;text-wrap:balance}
-h1{font-size:clamp(2.6rem,1.4rem + 4.4vw,5rem);line-height:1;letter-spacing:-.035em}
-h2{font-size:clamp(1.8rem,1.2rem + 1.8vw,2.6rem);line-height:1.08;letter-spacing:-.02em}
+h1{font-size:clamp(2.3rem,1.4rem + 3.6vw,4.2rem);line-height:1.04;letter-spacing:-.03em}
+h2{font-size:clamp(1.7rem,1.2rem + 1.6vw,2.4rem);line-height:1.1;letter-spacing:-.02em}
 h3{font-size:1.15rem}
 p{margin:0}
-:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
-.btn{display:inline-flex;align-items:center;gap:10px;padding:13px 24px;border-radius:999px;font:500 1rem var(--body);text-decoration:none;transition:background-color .15s cubic-bezier(.22,1,.36,1),transform .15s cubic-bezier(.22,1,.36,1)}
-.btn:active{transform:scale(.98)}
-.btn.primary{background:var(--cream);color:var(--cream-ink)}
-.btn.primary:hover{background:#fff8ee}
-.btn.ghost{color:var(--fg);box-shadow:inset 0 0 0 1px rgba(243,237,228,.22)}
-.btn.ghost:hover{background:rgba(243,237,228,.06)}
+:focus-visible{outline:2px solid var(--lamp);outline-offset:3px;border-radius:6px}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:12px 20px;border-radius:10px;font:500 1rem var(--body);text-decoration:none;transition:background-color .15s cubic-bezier(.22,1,.36,1)}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{background:#1f47a8}
+.btn.ghost{color:var(--on-ink);box-shadow:inset 0 0 0 1px rgba(238,240,245,.2)}
+.btn.ghost:hover{background:rgba(238,240,245,.06)}
 .btn svg{width:18px;height:18px;flex:none}
-/* hero: a dark room, low sun through a window */
-.hero{position:relative;overflow:hidden;background:radial-gradient(120% 80% at 85% 0%,#3a2a1c 0%,#1a140f 38%,var(--bg) 70%)}
-.beams{position:absolute;inset:-20% -10% auto 20%;height:140%;pointer-events:none;
-  background:repeating-linear-gradient(115deg,rgba(255,205,150,.0) 0 70px,rgba(255,205,150,.10) 70px 150px,rgba(255,205,150,0) 150px 230px);
-  filter:blur(18px);mix-blend-mode:screen;
-  -webkit-mask-image:linear-gradient(200deg,#000 10%,transparent 65%);mask-image:linear-gradient(200deg,#000 10%,transparent 65%)}
-.dust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.hero > *:not(.beams):not(.dust){position:relative}
-.pillnav{display:flex;align-items:center;justify-content:center;gap:8px;padding-block:20px}
-.pill{display:flex;align-items:center;gap:10px;border-radius:999px;padding:8px 16px;font-size:.92rem;text-decoration:none}
-.pill.dark{background:rgba(22,19,15,.85);color:var(--fg);box-shadow:inset 0 0 0 1px var(--line);font:600 1rem var(--display)}
-.pill.light{background:var(--cream);gap:22px;padding:10px 22px}
-.pill.light a{color:var(--cream-ink);text-decoration:none}
-.pill.light a:hover{text-decoration:underline}
-.pill.go{background:var(--peach);color:var(--cream-ink);font-weight:500}
-.pill.go:hover{background:#f6b383}
-@media (max-width:720px){.pill.light{display:none}}
-.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center;padding-block:56px 40px}
-@media (max-width:900px){.hero-grid{grid-template-columns:1fr;padding-block:32px}}
-.badge{display:inline-flex;align-items:center;gap:8px;font-size:.88rem;color:var(--fg2);padding:6px 14px;border-radius:999px;background:rgba(243,237,228,.06);box-shadow:inset 0 0 0 1px var(--line)}
-.badge .dot{width:6px;height:6px;border-radius:50%;background:var(--peach)}
-.hero h1{margin-top:22px}
-.hero h1 em{display:block;font-style:normal;color:var(--peach)}
-.hero p.sub{font-size:1.15rem;color:var(--fg2);margin-top:22px;max-width:34rem}
-.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
-.scene{border-radius:24px;box-shadow:0 40px 80px rgba(0,0,0,.55);transform:rotate(1.5deg)}
+/* header + hero: light, the picture's own grey; the real bar rises over the picture's bottom edge */
+.hero{background:linear-gradient(#e4e7ec,#d9dde3 70%,var(--bg))}
+@media (prefers-color-scheme:dark){.hero{background:linear-gradient(#1a1d24,#14171d 70%,var(--bg))}}
+header nav{display:flex;align-items:center;gap:24px;padding-block:18px}
+header .logo{display:flex;align-items:center;gap:10px;color:var(--fg);text-decoration:none;font:600 1.15rem var(--display)}
+header .links{margin-left:auto;display:flex;gap:22px;font-size:.95rem}
+header .links a{color:var(--fg2);text-decoration:none}
+header .links a:hover{color:var(--fg)}
+@media (max-width:640px){header .links a:not(.gh){display:none}}
+.hero-copy{text-align:center;padding-block:48px 32px;display:grid;justify-items:center}
+.kicker{font:500 .85rem var(--mono);color:var(--fg2)}
+.hero h1{margin-top:18px;max-width:15ch}
+.hero h1 em{display:block;font:italic 400 1.08em/1 "Instrument Serif",Georgia,serif;letter-spacing:-.01em;color:var(--accent)}
+.hero p.sub{font-size:1.15rem;color:var(--fg2);margin-top:20px;max-width:38rem}
+.cta{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:28px}
+.hero .btn.ghost{color:var(--fg);box-shadow:inset 0 0 0 1px rgba(17,24,39,.16)}
+.hero .btn.ghost:hover{background:rgba(17,24,39,.05)}
+@media (prefers-color-scheme:dark){.hero .btn.ghost{box-shadow:inset 0 0 0 1px rgba(238,240,245,.2)}}
+.stage{position:relative;padding-bottom:56px}
+.scene{width:100%;max-width:880px;margin:0 auto;border-radius:24px;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
 .barshot{background:var(--ink2);border-radius:14px;padding:8px;box-shadow:inset 0 0 0 1px rgba(238,240,245,.08)}
 .barshot img{border-radius:6px;width:100%}
-.rise{max-width:1000px;margin:24px auto 0;box-shadow:0 30px 60px rgba(0,0,0,.5),0 0 80px rgba(255,181,71,.08),inset 0 0 0 1px rgba(238,240,245,.08)}
-.works{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 28px;padding-block:36px 28px;color:var(--fg2);font-size:.95rem}
+.rise{position:relative;max-width:980px;margin:-72px auto 0;box-shadow:0 24px 50px rgba(11,13,20,.35),inset 0 0 0 1px rgba(238,240,245,.08)}
+.works{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 28px;padding-bottom:40px;color:var(--fg2);font-size:.95rem}
 .works span{color:var(--muted)}
 .works b{font-weight:500;color:var(--fg)}
-.scrollhint{text-align:center;color:var(--muted);font-size:.85rem;padding-bottom:28px}
-.scrollhint::after{content:"";display:block;width:1px;height:36px;margin:10px auto 0;background:linear-gradient(var(--muted),transparent)}
-/* scroll story: the camera moves from the desk onto the bar */
-.story{position:relative;height:420vh;padding:0}
-.story-stage{position:sticky;top:0;height:100vh;overflow:hidden;display:grid;place-items:center;
-  background:radial-gradient(90% 70% at 70% 10%,#4a3523 0%,#1c1611 45%,var(--bg) 80%)}
-.story-stage .beams{inset:-10% -20% auto 10%;height:120%}
-.rig{width:min(880px,88vw);will-change:transform}
-.laptop-screen{aspect-ratio:16/10;border-radius:18px 18px 6px 6px;background:#0d0f14;box-shadow:inset 0 0 0 10px #1f2228,0 30px 80px rgba(0,0,0,.6);padding:26px 30px;font:500 clamp(10px,1.3vw,14px)/1.7 var(--mono);color:#c9ced8;overflow:hidden}
-.laptop-screen .dim{color:#6f7686}.laptop-screen .o{color:#d97757}.laptop-screen .y{color:#ffb547}
-.laptop-base{height:16px;margin:0 -4%;border-radius:0 0 18px 18px;background:linear-gradient(#cfd2d6,#8e9298)}
-.tb-slot{margin:14px auto 0;width:92%;background:#000;border-radius:10px;padding:5px;box-shadow:0 0 40px rgba(255,181,71,.12)}
-.tb-slot img{width:100%;border-radius:6px}
-.story-caption{position:absolute;left:0;right:0;bottom:9vh;text-align:center;font:500 clamp(1.1rem,.8rem + 1vw,1.6rem) var(--body);color:var(--fg);padding-inline:20px;text-shadow:0 2px 20px rgba(0,0,0,.6);transition:opacity .3s}
-.story-steps{position:absolute;right:24px;top:50%;transform:translateY(-50%);display:grid;gap:10px}
-.story-steps i{width:6px;height:6px;border-radius:50%;background:rgba(243,237,228,.25)}
-.story-steps i.on{background:var(--peach)}
-@media (prefers-reduced-motion:reduce){.story{height:auto}.story-stage{position:relative;height:auto;padding-block:80px 160px}.rig{transform:none!important}}
 /* live demo */
-.seg{display:inline-flex;flex-wrap:wrap;gap:4px;margin-top:28px;padding:4px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
-.seg button,.states button{font:500 .92rem var(--body);border:0;cursor:pointer;color:var(--fg2);background:transparent;border-radius:999px;padding:8px 16px;transition:background-color .15s cubic-bezier(.22,1,.36,1),color .15s}
-.seg button[aria-pressed="true"]{background:var(--cream);color:var(--cream-ink)}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;margin-top:28px;padding:4px;border-radius:12px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.seg button,.states button{font:500 .92rem var(--body);border:0;cursor:pointer;color:var(--fg2);background:transparent;border-radius:8px;padding:8px 14px;transition:background-color .15s cubic-bezier(.22,1,.36,1),color .15s}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}
 .states{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
 .states button{box-shadow:inset 0 0 0 1px var(--line);background:var(--card)}
-.states button[aria-pressed="true"]{background:var(--peach);color:var(--cream-ink);box-shadow:none}
+.states button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);box-shadow:none}
 .states[hidden]{display:none}
-.device{margin-top:20px;border-radius:20px;padding:28px 24px;display:grid;place-items:center;min-height:150px}
+.device{margin-top:20px;border-radius:18px;padding:28px 24px;display:grid;place-items:center;min-height:150px;transition:background-color .2s}
 .device img{width:100%;border-radius:8px}
-.device[data-where="tb"]{background:linear-gradient(#2a2622,#191613);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.device[data-where="tb"]{background:linear-gradient(#2a2d33,#1b1d22);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
 .device[data-where="tb"] img{background:#000;padding:6px;border-radius:10px}
 .device[data-where="mac"]{background:linear-gradient(160deg,#3a5a8c,#8aa4cc);padding-top:60px}
 .device[data-where="win"]{background:linear-gradient(170deg,#1b2a48,#3d5688);padding-bottom:56px;position:relative}
-.device[data-where="win"]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:rgba(20,24,36,.9);border-radius:0 0 20px 20px}
+.device[data-where="win"]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:rgba(20,24,36,.9);border-radius:0 0 18px 18px}
 .device[data-where="mac"] img,.device[data-where="win"] img{max-width:760px}
 .caption{margin-top:12px;color:var(--fg2);min-height:1.6em}
 /* sections */
-section{padding-block:96px}
+section{padding-block:88px}
 section .lead{color:var(--fg2);font-size:1.1rem;max-width:40rem;margin-top:14px}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:40px}
 @media (max-width:860px){.grid3{grid-template-columns:1fr}}
-.feature{background:var(--card);border-radius:20px;padding:26px;box-shadow:inset 0 0 0 1px var(--line);display:grid;gap:10px;align-content:start}
+.feature{background:var(--card);border-radius:16px;padding:24px;box-shadow:inset 0 0 0 1px var(--line);display:grid;gap:10px;align-content:start}
 .feature p{color:var(--fg2);font-size:.98rem}
-.feature .icon{width:38px;height:38px;border-radius:12px;background:rgba(242,164,107,.12);display:grid;place-items:center;color:var(--peach)}
+.feature .icon{width:36px;height:36px;border-radius:10px;background:rgba(43,95,217,.1);display:grid;place-items:center;color:var(--accent)}
 .feature .icon svg{width:20px;height:20px}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:48px;align-items:center}
 @media (max-width:860px){.split{grid-template-columns:1fr}}
 .shots{display:grid;gap:14px}
 .platforms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:40px}
 @media (max-width:860px){.platforms{grid-template-columns:1fr}}
-.platform{background:var(--card);border-radius:20px;padding:22px;box-shadow:inset 0 0 0 1px var(--line);display:grid;gap:12px;align-content:start}
+.platform{background:var(--card);border-radius:16px;padding:24px;box-shadow:inset 0 0 0 1px var(--line);display:grid;gap:12px;align-content:start}
 .platform p{color:var(--fg2)}
-.pic{width:100%;border-radius:14px}
+.pic{width:100%;border-radius:12px}
 .platform .pic{aspect-ratio:4/3;object-fit:cover}
-.platform a.dl{font-weight:500;text-decoration:none;color:var(--peach)}
+.platform .barshot{aspect-ratio:4/3;display:grid;place-items:center;padding:12px}
+.platform a.dl{font-weight:500;text-decoration:none}
 .platform code,.cmd{font:500 .85rem var(--mono)}
-.cmd{display:block;background:#000;color:var(--on-ink);padding:14px 18px;border-radius:14px;overflow-x:auto;white-space:nowrap;margin-top:20px;box-shadow:inset 0 0 0 1px var(--line)}
-.faq{display:grid;gap:6px;margin-top:32px;max-width:48rem}
-details{background:var(--card2);border-radius:14px;box-shadow:inset 0 0 0 1px var(--line);padding:4px 20px}
+.cmd{display:block;background:var(--ink);color:var(--on-ink);padding:14px 16px;border-radius:10px;overflow-x:auto;white-space:nowrap;margin-top:20px}
+.faq{display:grid;gap:4px;margin-top:32px;max-width:48rem}
+details{background:var(--card);border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);padding:4px 20px}
 summary{cursor:pointer;padding-block:14px;font:500 1.05rem var(--body);list-style:none;display:flex;justify-content:space-between;gap:16px}
 summary::-webkit-details-marker{display:none}
 summary::after{content:"+";color:var(--muted)}
@@ -184,74 +159,48 @@ details p{color:var(--fg2);padding-bottom:16px}
 footer{border-top:1px solid var(--line);padding-block:32px;color:var(--muted);font-size:.9rem}
 footer .row{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
 footer a{color:var(--fg2)}
+.spark{color:var(--lamp)}
 </style>
 </head>
 <body>
 <div class="hero">
-  <div class="beams" aria-hidden="true"></div>
-  <canvas class="dust" aria-hidden="true"></canvas>
   <header class="wrap">
-    <nav class="pillnav" aria-label="Main">
-      <a class="pill dark" href="./" aria-label="CrewBar home">
-        <svg width="18" height="20" viewBox="0 0 40 44" aria-hidden="true"><path d="M20 9 C18 4 22 1 25 3 C28 5 26 9 23 8" stroke="#b9bcc2" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M20 8 C27 16 34 22 34 30 C34 38 27 43 20 43 C13 43 6 38 6 30 C6 22 13 16 20 8 Z" fill="#b9bcc2"/><ellipse cx="15" cy="31" rx="3" ry="3.6" fill="#1a1c2b"/><ellipse cx="25" cy="31" rx="3" ry="3.6" fill="#1a1c2b"/></svg>
+    <nav aria-label="Main">
+      <a class="logo" href="./" aria-label="CrewBar home">
+        <svg width="22" height="24" viewBox="0 0 40 44" aria-hidden="true"><path d="M20 9 C18 4 22 1 25 3 C28 5 26 9 23 8" stroke="#8d9099" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M20 8 C27 16 34 22 34 30 C34 38 27 43 20 43 C13 43 6 38 6 30 C6 22 13 16 20 8 Z" fill="#8d9099"/><ellipse cx="15" cy="31" rx="3" ry="3.6" fill="#1a1c2b"/><ellipse cx="25" cy="31" rx="3" ry="3.6" fill="#1a1c2b"/></svg>
         CrewBar
       </a>
-      <div class="pill light">
-        <a href="#story">How it works</a>
+      <div class="links">
         <a href="#live">Live demo</a>
         <a href="#features">Features</a>
+        <a href="#download">Download</a>
         <a href="#faq">FAQ</a>
-        <a href="https://github.com/spardn-oss/crewbar">GitHub</a>
+        <a class="gh" href="https://github.com/spardn-oss/crewbar">GitHub</a>
       </div>
-      <a class="pill go" href="#download">Download →</a>
     </nav>
   </header>
-  <div class="wrap hero-grid">
-    <div>
-      <p class="badge"><span class="dot"></span>Free and open source · Mac and Windows · 1.17.0</p>
-      <h1>Watch Claude Code work. <em>Stay in your flow.</em></h1>
-      <p class="sub">CrewBar puts Claude Code's live status, your 5-hour and weekly usage limits, and one-tap answers to its prompts in a bar on your screen: the MacBook Pro Touch Bar, a strip above the Dock, or above the Windows taskbar.</p>
-      <div class="cta">
-        <a class="btn primary" id="dl-main" href="https://github.com/spardn-oss/crewbar/releases/download/v1.17.0/CrewBar-1.17.0.pkg">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19h14"/></svg>
-          <span id="dl-label">Download for Mac</span>
-        </a>
-        <a class="btn ghost" href="#live">See it live</a>
-      </div>
+  <div class="wrap hero-copy">
+    <p class="kicker">Free and open source · Mac and Windows · version 1.17.0</p>
+    <h1>Watch Claude Code work. <em>Stay in your flow.</em></h1>
+    <p class="sub">CrewBar puts Claude Code's live status, your 5-hour and weekly usage limits, and one-tap answers to its prompts in a bar on your screen: the MacBook Pro Touch Bar, a strip above the Dock, or above the Windows taskbar.</p>
+    <div class="cta">
+      <a class="btn primary" id="dl-main" href="https://github.com/spardn-oss/crewbar/releases/download/v1.17.0/CrewBar-1.17.0.pkg">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19h14"/></svg>
+        <span id="dl-label">Download for Mac</span>
+      </a>
+      <a class="btn ghost" href="#download">Other downloads</a>
     </div>
-    <img class="scene" src="og.jpg" width="1024" height="650" alt="Sonu, a grey drop with a curl, shaking hands with Clawd, a clay-coloured block" fetchpriority="high">
   </div>
-  <div class="wrap">
+  <div class="wrap stage">
+    <img class="scene" src="og.jpg" width="1024" height="650" alt="Sonu, a grey drop with a curl, shaking hands with Clawd, a clay-coloured block" fetchpriority="high">
     <div class="barshot rise"><img src="work.gif" width="1560" height="60" alt="The bar while Claude works: Clawd fires a beam next to the live work map and the 5-hour usage meter"></div>
   </div>
   <div class="wrap works">
     <span>Works with</span><b>Claude Code</b><b>MacBook Pro Touch Bar</b><b>macOS 12+</b><b>Windows 10 and 11</b><b>Pro and Max plans</b>
   </div>
-  <p class="scrollhint">Scroll to begin</p>
 </div>
 
 <main>
-<section class="story" id="story" aria-label="How it feels to use CrewBar">
-  <div class="story-stage">
-    <div class="beams" aria-hidden="true"></div>
-    <div class="rig" id="rig">
-      <div class="laptop-screen" aria-hidden="true">
-        <div class="dim">~/projects/shop — claude</div>
-        <div>&gt; fix the login bug when the password has a space</div>
-        <div><span class="o">●</span> Read(src/auth/login.ts)</div>
-        <div><span class="o">●</span> Update(src/auth/login.ts)</div>
-        <div class="dim">&nbsp;&nbsp;⎿ Trimmed the password only for the empty check</div>
-        <div><span class="y">●</span> Bash(npm test -- auth)</div>
-        <div class="dim">&nbsp;&nbsp;⎿ Running…</div>
-      </div>
-      <div class="laptop-base"></div>
-      <div class="tb-slot"><img id="story-bar" src="work.gif" width="1560" height="60" alt="The CrewBar bar"></div>
-    </div>
-    <p class="story-caption" id="story-caption">Most Claude sessions start at a desk like this one.</p>
-    <div class="story-steps" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
-  </div>
-</section>
-
 <section id="live">
   <div class="wrap">
     <h2>See it live</h2>
@@ -444,65 +393,6 @@ footer a{color:var(--fg2)}
   show(where.tb.src, where.tb.w, where.tb.h, where.tb.alt, where.tb.cap);
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
     timer = setInterval(function () { pick((i + 1) % states.length); }, 4000);
-})();
-
-// Drifting dust in the sun beams (hero only; stops off screen and for reduced motion).
-(function () {
-  var c = document.querySelector('.hero .dust');
-  if (!c || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var g = c.getContext('2d'), dots = [], on = true, dpr = Math.min(devicePixelRatio || 1, 2);
-  function size() { c.width = c.offsetWidth * dpr; c.height = c.offsetHeight * dpr; }
-  size(); addEventListener('resize', size);
-  for (var k = 0; k < 70; k++) dots.push({ x: Math.random(), y: Math.random(), r: .6 + Math.random() * 1.6, v: .00006 + Math.random() * .00018, a: .15 + Math.random() * .45, p: Math.random() * 6.3 });
-  new IntersectionObserver(function (e) { on = e[0].isIntersecting; if (on) requestAnimationFrame(draw); }).observe(c);
-  function draw(t) {
-    if (!on) return;
-    g.clearRect(0, 0, c.width, c.height);
-    dots.forEach(function (d) {
-      d.y -= d.v * 16; d.x += Math.sin(t / 3000 + d.p) * .00012;
-      if (d.y < -.02) { d.y = 1.02; d.x = Math.random(); }
-      g.globalAlpha = d.a * (.6 + .4 * Math.sin(t / 900 + d.p));
-      g.fillStyle = '#ffd9a8'; g.beginPath(); g.arc(d.x * c.width, d.y * c.height, d.r * dpr, 0, 6.283); g.fill();
-    });
-    requestAnimationFrame(draw);
-  }
-  requestAnimationFrame(draw);
-})();
-
-// Scroll story: the camera moves from the whole laptop onto the bar, and the bar changes with the story.
-(function () {
-  var sec = document.getElementById('story'), rig = document.getElementById('rig'),
-      bar = document.getElementById('story-bar'), cap = document.getElementById('story-caption'),
-      dots = sec.querySelectorAll('.story-steps i');
-  var steps = [
-    ['work.gif', 'Most Claude sessions start at a desk like this one.'],
-    ['work.gif', 'Claude starts working. The bar wakes up and shows every step.'],
-    ['permission.png', 'Claude needs you? Answer with one tap, without leaving your app.'],
-    ['peek.gif', 'Back to your work. The app keeps its buttons, and Clawd keeps watch.']
-  ];
-  var shown = 0, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function ease(a, b, x) { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
-  function frame() {
-    var r = sec.getBoundingClientRect(), total = sec.offsetHeight - innerHeight;
-    var p = Math.min(1, Math.max(0, -r.top / total));
-    if (!reduce) {
-      // Zoom onto the bar and bring it to the middle of the screen, then ease back out at the end.
-      var e = ease(.12, .42, p) - .6 * ease(.72, .95, p);
-      var slot = bar.parentNode, mid = slot.offsetTop + slot.offsetHeight / 2;
-      var z = 1 + Math.min(.55, (innerWidth * .94) / slot.offsetWidth - 1) * e;
-      var dy = (innerHeight * .42 - (rig.offsetTop + mid)) * e;
-      rig.style.transformOrigin = '50% ' + mid + 'px';
-      rig.style.transform = 'translateY(' + dy.toFixed(1) + 'px) scale(' + z.toFixed(3) + ')';
-    }
-    var n = p < .25 ? 0 : p < .5 ? 1 : p < .75 ? 2 : 3;
-    if (n !== shown) {
-      shown = n; bar.src = steps[n][0]; cap.textContent = steps[n][1];
-      dots.forEach(function (d, k) { d.classList.toggle('on', k === n); });
-    }
-  }
-  var queued = false;
-  addEventListener('scroll', function () { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; frame(); }); } }, { passive: true });
-  frame();
 })();
 </script>
 </body>
