@@ -15,12 +15,14 @@
 <meta property="og:title" content="CrewBar: watch Claude Code work, from a bar on your screen">
 <meta property="og:description" content="Claude Code's live status, usage limits and permission prompts on the Touch Bar, above the Dock, or above the Windows taskbar. Free, open source, runs on your computer.">
 <meta property="og:url" content="https://spardn-oss.github.io/crewbar/">
-<meta property="og:image" content="https://spardn-oss.github.io/crewbar/og.jpg">
-<meta property="og:image:alt" content="Sonu, a grey drop with a curl, shaking hands with Clawd, a clay-coloured block">
+<meta property="og:image" content="https://spardn-oss.github.io/crewbar/share.jpg">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="538">
+<meta property="og:image:alt" content="Sonu, a fluffy grey drop with a curl, standing next to Clawd, a terracotta clay block">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="CrewBar: watch Claude Code work, from a bar on your screen">
 <meta name="twitter:description" content="Live status, usage limits and prompt answers for Claude Code on Mac and Windows. Free and open source.">
-<meta name="twitter:image" content="https://spardn-oss.github.io/crewbar/og.jpg">
+<meta name="twitter:image" content="https://spardn-oss.github.io/crewbar/share.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600&family=Instrument+Serif:ital@1&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
@@ -37,7 +39,7 @@
   "softwareVersion": "1.17.0",
   "license": "https://opensource.org/licenses/MIT",
   "author": {"@type": "Person", "name": "Akash Mondal"},
-  "image": "https://spardn-oss.github.io/crewbar/og.jpg",
+  "image": "https://spardn-oss.github.io/crewbar/share.jpg",
   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}
 }
 </script>
@@ -124,6 +126,9 @@ section .lead{color:var(--fg2);font-size:1.1rem;max-width:40rem;margin-top:14px}
 @media (max-width:860px){.platforms{grid-template-columns:1fr}}
 .platform{background:var(--card);border-radius:16px;padding:24px;box-shadow:inset 0 0 0 1px var(--line);display:grid;gap:12px;align-content:start}
 .platform p{color:var(--fg2)}
+.pic{width:100%;border-radius:12px}
+.platform .pic{aspect-ratio:4/3;object-fit:cover}
+.platform .barshot{aspect-ratio:4/3;display:grid;place-items:center;padding:12px}
 .platform a.dl{font-weight:500;text-decoration:none}
 .platform code,.cmd{font:500 .85rem var(--mono)}
 .cmd{display:block;background:var(--ink);color:var(--on-ink);padding:14px 16px;border-radius:10px;overflow-x:auto;white-space:nowrap;margin-top:20px}
@@ -238,16 +243,19 @@ footer a{color:var(--fg2)}
     <p class="lead">Needs <a href="https://docs.anthropic.com/en/docs/claude-code">Claude Code</a>. Installs for you only, without an admin password, and backs up your Claude Code settings before adding its hooks.</p>
     <div class="platforms">
       <article class="platform">
+        <div class="barshot"><img src="desktop.gif" width="2216" height="120" alt="The crew at home on the Touch Bar" loading="lazy"></div>
         <h3>Mac with a Touch Bar</h3>
         <p>The crew lives on the Touch Bar, with a pet in the Control Strip in every app.</p>
         <a class="dl" href="https://github.com/spardn-oss/crewbar/releases/download/v1.17.0/CrewBar-1.17.0.pkg">CrewBar-1.17.0.pkg →</a>
       </article>
       <article class="platform">
+        <img class="pic" src="mac-strip.jpg" width="1024" height="860" alt="Clawd and Sonu sitting on a dark bar floating above a laptop" loading="lazy">
         <h3>Any other Mac</h3>
         <p>The same bar floats just above the Dock, over every app, and never takes your typing.</p>
         <a class="dl" href="https://github.com/spardn-oss/crewbar/releases/download/v1.17.0/CrewBar-1.17.0.pkg">CrewBar-1.17.0.pkg →</a>
       </article>
       <article class="platform">
+        <img class="pic" src="windows.jpg" width="1024" height="860" alt="Sonu asleep on a small clock at the edge of a taskbar while Clawd keeps watch" loading="lazy">
         <h3>Windows 10 and 11</h3>
         <p>A strip above the taskbar and Sonu in the tray, with prompts, usage and notifications.</p>
         <a class="dl" href="https://github.com/spardn-oss/crewbar/releases/download/v1.17.0/CrewBar-Setup-1.17.0.exe">CrewBar-Setup-1.17.0.exe →</a>
@@ -255,6 +263,17 @@ footer a{color:var(--fg2)}
     </div>
     <code class="cmd">curl -fsSL https://raw.githubusercontent.com/spardn-oss/crewbar/main/get.sh | bash</code>
     <p class="lead" style="font-size:.95rem">The installers aren't signed by Apple or Microsoft. On a Mac, allow it once in System Settings → Privacy &amp; Security. On Windows, choose More info → Run anyway. <a href="https://github.com/spardn-oss/crewbar/releases">All versions</a></p>
+  </div>
+</section>
+
+<section id="privacy">
+  <div class="wrap split">
+    <img class="pic" src="privacy.jpg" width="1230" height="768" alt="Sonu hugging a padlock inside a small wooden house while Clawd stands guard at the door" loading="lazy">
+    <div>
+      <h2>Your code stays on your computer</h2>
+      <p class="lead">Claude Code's events go from your terminal to CrewBar on the same machine and nowhere else. No account, no analytics, no telemetry.</p>
+      <p class="lead">Weather outfits and live usage are the only things that touch the network, and both are off until you switch them on. The source is open, so you can check every line.</p>
+    </div>
   </div>
 </section>
 
