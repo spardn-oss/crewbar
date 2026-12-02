@@ -15,6 +15,7 @@ struct AppPack: Equatable {
         case media(KeySender.MediaKey)    // play/pause, volume
         case open(String)                 // a URL, e.g. a System Settings pane
         case flip                         // swap to the pack's other page (Excel: fn → F1–F12)
+        case seek(back: String, fwd: String, secs: Int)   // the seek dial: the player's own back / forward keys
     }
 
     struct Button: Equatable {
@@ -86,10 +87,10 @@ struct AppPack: Equatable {
         let fwd = name == "YouTube" ? "l" : "right"
         // Web players use "f"; native apps use the standard macOS full-screen shortcut.
         let full = native ? "cmd+ctrl+f" : "f"
+        // One seek dial in place of the −10 / +10 buttons (hold it to switch wheel ↔ push to speed).
         var b: [Button] = [
-            Button(title: "", symbol: "gobackward.10", action: .keys(back)),
+            Button(title: "", symbol: "", action: .seek(back: back, fwd: fwd, secs: native ? 5 : 10)),
             Button(title: "", symbol: "playpause.fill", action: .media(.playPause), tint: "#e0805c"),
-            Button(title: "", symbol: "goforward.10", action: .keys(fwd)),
             Button(title: "", symbol: "speaker.wave.1.fill", action: .media(.volumeDown)),
             Button(title: "", symbol: "speaker.wave.3.fill", action: .media(.volumeUp)),
             Button(title: "", symbol: "arrow.up.left.and.arrow.down.right", action: .keys(full)),

@@ -90,7 +90,7 @@ enum SelfTest {
         let netflix = AppPack.match(bundleID: "com.google.Chrome", title: "Netflix")!
         precondition(netflix.buttons.contains { $0.action == .keys("s") }, "Netflix has skip intro")
         let yt = AppPack.match(bundleID: "com.google.Chrome", title: "YouTube")!
-        precondition(yt.buttons.first?.action == .keys("j"), "YouTube seeks 10 s with j")
+        precondition(yt.buttons.first?.action == .seek(back: "j", fwd: "l", secs: 10), "YouTube seeks 10 s with j / l on the dial")
 
         // Meetings: heads-up at 10 and 1 min; the join link is found in notes.
         let m0 = Date()
@@ -103,9 +103,10 @@ enum SelfTest {
         precondition(AppPack.excel.page2?.count == 13 && AppPack.excel.buttons.first?.action == .flip)
         // Every built-in shortcut parses; junk doesn't.
         let packs = [AppPack.excel, AppPack.outlook, AppPack.whatsapp, AppPack.teams, AppPack.settings, AppPack.instagram, AppPack.sheets, AppPack.gmail, AppPack.auto(name: "x", browser: true, logo: nil), AppPack.auto(name: "x", browser: false, logo: nil), netflix, yt, AppPack.video(name: "VLC", native: true)]
-        for pack in packs { for b in pack.buttons + (pack.page2 ?? []) { if case .keys(let k) = b.action {
-            precondition(KeySender.parse(k) != nil, "unparsed shortcut \(k) in \(pack.name)")
-        } } }
+        for pack in packs { for b in pack.buttons + (pack.page2 ?? []) {
+            if case .keys(let k) = b.action { precondition(KeySender.parse(k) != nil, "unparsed shortcut \(k) in \(pack.name)") }
+            if case let .seek(bk, fw, _) = b.action { precondition(KeySender.parse(bk) != nil && KeySender.parse(fw) != nil, "unparsed seek key in \(pack.name)") }
+        } }
         precondition(KeySender.parse("cmd+shift+t").map { $0.0 == 17 && $0.1.contains(.maskCommand) && $0.1.contains(.maskShift) } == true)
         precondition(KeySender.parse("cmd+nope") == nil && KeySender.parse("a+b") == nil)
 

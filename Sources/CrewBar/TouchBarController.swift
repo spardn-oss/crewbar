@@ -99,7 +99,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
     private let getLimitsButton = CrewButton(title: "Usage", symbol: "arrow.up.right.square", tint: NSColor(hex: "#f0b45a"), style: .chip, tight: true)
     var onGetLimits: (() -> Void)?
     var onUsageOpened: (() -> Void)?
-    private var packButtons: [CrewButton] = []
+    private var packButtons: [NSView] = []
     private var packAlert = CrewButton(title: "", style: .primary)
     private let fiveHourMeter = LimitMeterView(title: "5h", wide: false)
     private let weeklyMeter = LimitMeterView(title: "week", wide: false)
@@ -525,7 +525,12 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
             packName.stringValue = pack.name
             packRow.addArrangedSubview(packName)
             packRow.addArrangedSubview(spacer())
-            packButtons = (packFlipped ? pack.page2 ?? pack.buttons : pack.buttons).map { spec in
+            packButtons = (packFlipped ? pack.page2 ?? pack.buttons : pack.buttons).map { spec -> NSView in
+                if case let .seek(back, fwd, secs) = spec.action {
+                    let d = SeekDial(back: back, fwd: fwd, secs: secs)
+                    packRow.addArrangedSubview(d)
+                    return d
+                }
                 let b = CrewButton(title: spec.title, symbol: spec.symbol.isEmpty ? nil : spec.symbol,
                                     tint: spec.tint.flatMap { NSColor(hex: $0) }, style: .chip, tight: true)
                 b.onTap = { [weak self] in
@@ -533,6 +538,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
                     case .keys(let combo): KeySender.press(combo)
                     case .media(let key): KeySender.media(key)
                     case .open(let url): if let u = URL(string: url) { NSWorkspace.shared.open(u) }
+                    case .seek: break
                     case .flip:
                         guard let self = self else { return }
                         self.packFlipped.toggle()
