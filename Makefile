@@ -15,7 +15,8 @@ all: bundle
 # works too if your toolchain is happy — see Package.swift.
 build: $(SOURCES)
 	mkdir -p build
-	swiftc -O $(SOURCES) -o $(BINARY)
+	@# An explicit target: a newer toolchain's default can be a macOS newer than this Mac (it then won't open).
+	swiftc -O -target $(shell uname -m)-apple-macos12 $(SOURCES) -o $(BINARY)
 
 # Intel + Apple Silicon in one binary: most Touch Bar Macs (2016–2020) are Intel.
 universal: $(SOURCES)
