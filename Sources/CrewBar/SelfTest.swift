@@ -101,6 +101,8 @@ enum SelfTest {
         precondition(Meetings.link(url: URL(string: "https://evilzoom.us/x"), text: "") == nil && Meetings.link(url: URL(string: "file:///etc/x"), text: "") == nil)
         precondition(Meetings.link(url: nil, text: "https://us02web.zoom.us/j/1")?.host == "us02web.zoom.us")
         precondition(AppPack.excel.page2?.count == 13 && AppPack.excel.buttons.first?.action == .flip)
+        precondition(SeekDial.clock(760) == "12:40" && SeekDial.clock(3725) == "1:02:05" && SeekDial.clock(-3) == "0:00")
+        precondition(VideoBridge.supports("com.google.Chrome") && VideoBridge.supports("com.apple.QuickTimePlayerX") && !VideoBridge.supports("org.videolan.vlc"))
         // Every built-in shortcut parses; junk doesn't.
         let packs = [AppPack.excel, AppPack.outlook, AppPack.whatsapp, AppPack.teams, AppPack.settings, AppPack.instagram, AppPack.sheets, AppPack.gmail, AppPack.auto(name: "x", browser: true, logo: nil), AppPack.auto(name: "x", browser: false, logo: nil), netflix, yt, AppPack.video(name: "VLC", native: true)]
         for pack in packs { for b in pack.buttons + (pack.page2 ?? []) {

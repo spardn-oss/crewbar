@@ -15,7 +15,7 @@
 	<key>CFBundleShortVersionString</key>
 	<string>1.14.1</string>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>The Dark button on the Touch Bar switches light and dark mode through System Events.</string>
+	<string>CrewBar uses Apple Events for the Dark button (System Events) and for the video seek dial (the browser or QuickTime: the video's time and speed).</string>
 	<key>NSCalendarsUsageDescription</key>
 	<string>With "meetings" on, CrewBar shows your next meeting on the Touch Bar. Nothing leaves your Mac.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>

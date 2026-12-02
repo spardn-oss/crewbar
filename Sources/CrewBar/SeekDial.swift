@@ -1,25 +1,37 @@
 import AppKit
 
-/// The video bar's seek dial, two modes in one control (hold it half a second to switch):
-///  - wheel: drag the ribs; every rib is one press of the player's own back / forward key,
-///    and a flick keeps spinning, slowing down;
-///  - speed: hold and push; a little = 2 presses a second, further = 4, the edge = 8. Let go to stop.
-/// It only presses keys the player already has (YouTube j / l, the arrows elsewhere), so it
-/// works on every site and app the video pack covers.
+/// The video bar's seek dial.
+///  - Wheel: drag to move the video to any point, the real time showing ("12:40 / 42:10");
+///    a fast drag or a flick covers more ground.
+///  - Hold half a second: the speed bar (0.5× … 2×); tap one and the video really plays at it.
+///    Hold again, or wait 4 s, for the wheel.
+/// It talks to the video through VideoBridge (browsers, QuickTime). When that isn't
+/// available (the browser setting is off, or another player) it falls back to the player's
+/// own back / forward keys, 5–10 s a step, and YouTube's speed keys.
+/// Touch rules (timers during touches, mouse path, TouchGate): see docs/TOUCH.md.
 final class SeekDial: NSView {
     static let width: CGFloat = 150   // its smallest; it stretches into whatever room the row has
-    /// The mode stays the same from one video to the next.
-    private static var speedMode = false
+    static let rates: [Double] = [0.5, 1, 1.25, 1.5, 2]
 
     private let back: String, fwd: String, secs: Int
-    private var off: CGFloat = 0          // the wheel's turn, in points
-    private var acc: CGFloat = 0          // movement not yet turned into a key press
-    private var total = 0                 // seconds sought this gesture (for the label)
+    private var app: String { NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "" }
+
+    // The video, as last read (and where it is now, counting on from then).
+    private var video: VideoBridge.State?, videoAt: CFTimeInterval = 0
+    private var bridgeOK: Bool?                 // nil = not tried yet
+    private var target: Double?                 // where a scrub is taking it
+    private var sentAt: CFTimeInterval = 0
+    private var poll: Timer?
+    private var videoApp = ""                   // the app the last read came from
+    /// The bridge is usable for the app in front now (not a stale read from another app).
+    private var live: Bool { bridgeOK == true && videoApp == app }
+
+    private var speedMode = false
+    private var off: CGFloat = 0, acc: CGFloat = 0, total = 0
     private var lastX: CGFloat?, lastT: CFTimeInterval = 0, startX: CGFloat = 0
-    private var vel: CGFloat = 0, push: CGFloat = 0
-    private var holdTimer: Timer?, spin: Timer?, repeatT: Timer?
-    private var labelUntil: CFTimeInterval = 0
-    private var moved = false
+    private var vel: CGFloat = 0, moved = false, swallow = false
+    private var holdTimer: Timer?, spin: Timer?, speedTimer: Timer?
+    private var labelUntil: CFTimeInterval = 0, flashText: String?, flashUntil: CFTimeInterval = 0
     static let rib: CGFloat = 9
 
     init(back: String, fwd: String, secs: Int) {
@@ -30,11 +42,38 @@ final class SeekDial: NSView {
         setContentHuggingPriority(.init(1), for: .horizontal)   // takes any free room in the row
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
-    deinit { [holdTimer, spin, repeatT].forEach { $0?.invalidate() } }
+    deinit { [holdTimer, spin, speedTimer, poll].forEach { $0?.invalidate() } }
     override var isFlipped: Bool { true }
     override var intrinsicContentSize: NSSize { NSSize(width: Self.width, height: 30) }
 
-    // MARK: Touch
+    // While on screen: read the video every 3 s (it counts on in between); off screen, nothing.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        poll?.invalidate(); poll = nil
+        guard window != nil else { return }
+        refresh()
+        poll = Timer.duringTouches(3, repeats: true) { [weak self] _ in self?.refresh() }
+    }
+
+    private func refresh() {
+        let a = app
+        guard VideoBridge.supports(a) else { bridgeOK = false; video = nil; return }
+        guard target == nil else { return }
+        VideoBridge.read(a) { [weak self] s in
+            guard let self = self, self.target == nil else { return }
+            if let s = s { self.video = s; self.videoAt = CACurrentMediaTime(); self.bridgeOK = true; self.videoApp = a }
+            else { self.bridgeOK = false; self.video = nil }
+            self.needsDisplay = true
+        }
+    }
+
+    private var now: Double? {
+        if let t = target { return t }
+        guard let v = video, videoApp == app else { return nil }
+        return v.paused ? v.time : min(v.duration, v.time + (CACurrentMediaTime() - videoAt) * v.rate)
+    }
+
+    // MARK: Touch (touches and mouse events, the same code)
 
     override func touchesBegan(with event: NSEvent) {
         TouchGate.saw(event)
@@ -46,151 +85,193 @@ final class SeekDial: NSView {
         guard !TouchGate.recent, let x = event.touches(matching: .moved, in: self).first?.location(in: self).x else { return }
         move(x)
     }
-    override func touchesEnded(with event: NSEvent) { end() }
-    override func touchesCancelled(with event: NSEvent) { end() }
+    override func touchesEnded(with event: NSEvent) {
+        // Part of a 2- or 3-finger swipe: tidy up, but never pick a speed.
+        end(TouchGate.blocked(event) ? nil : event.touches(matching: .ended, in: self).first?.location(in: self).x)
+    }
+    override func touchesCancelled(with event: NSEvent) { end(nil) }
     override func mouseDown(with event: NSEvent) { begin(convert(event.locationInWindow, from: nil).x) }
     override func mouseDragged(with event: NSEvent) { move(convert(event.locationInWindow, from: nil).x) }
-    override func mouseUp(with event: NSEvent) { end() }
+    override func mouseUp(with event: NSEvent) { end(convert(event.locationInWindow, from: nil).x) }
 
     private func begin(_ x: CGFloat) {
-        spin?.invalidate(); spin = nil
-        lastX = x; startX = x; lastT = CACurrentMediaTime(); vel = 0; push = 0; total = 0; moved = false
-        // Hold still half a second: switch mode.
+        if spin != nil { spin?.invalidate(); spin = nil; finishScrub() }   // a new touch stops a flick where it is
+        lastX = x; startX = x; lastT = CACurrentMediaTime(); vel = 0; total = 0; moved = false
         holdTimer?.invalidate()
         holdTimer = Timer.duringTouches(0.5, repeats: false) { [weak self] _ in
             guard let self = self, !self.moved else { return }
-            Self.speedMode.toggle()
-            self.flash(Self.speedMode ? "Push to speed" : "Scroll wheel")
+            self.swallow = true                       // this touch opened / closed the speed bar
+            self.speedMode ? self.closeSpeed() : self.openSpeed()
         }
-        if Self.speedMode { startRepeating() }
-        needsDisplay = true
     }
 
     private func move(_ x: CGFloat) {
-        guard let lx = lastX else { return }
+        guard let lx = lastX, !speedMode else { return }
         if abs(x - startX) > 6 { moved = true; holdTimer?.invalidate() }
-        let now = CACurrentMediaTime(), dx = x - lx
-        lastX = x
-        if Self.speedMode {
-            push = max(-bounds.width / 2 + 10, min(bounds.width / 2 - 10, x - startX))
-        } else {
-            vel = dx / CGFloat(max(0.008, now - lastT)) / 60   // points per frame at 60 fps
-            turn(dx)
-        }
-        lastT = now
-        needsDisplay = true
+        let t = CACurrentMediaTime(), dx = x - lx
+        vel = dx / CGFloat(max(0.008, t - lastT)) / 60          // points per frame at 60 fps
+        lastX = x; lastT = t
+        turn(dx)
     }
 
-    private func end() {
+    private func end(_ x: CGFloat?) {
         holdTimer?.invalidate(); holdTimer = nil
-        lastX = nil; push = 0
-        repeatT?.invalidate(); repeatT = nil
-        if !Self.speedMode && moved && abs(vel) > 1.5 {           // a flick: keep spinning, slowing down
+        lastX = nil
+        if swallow { swallow = false; return }
+        if speedMode {                                   // a tap on a speed
+            if let x = x, !moved { pickRate(at: x) }
+            return
+        }
+        if moved && abs(vel) > 1.5 {                     // a flick: keep going, slowing down
             spin = Timer.duringTouches(1.0 / 60, repeats: true) { [weak self] t in
                 guard let self = self else { t.invalidate(); return }
-                self.turn(self.vel); self.vel *= 0.93
-                if abs(self.vel) < 0.6 { t.invalidate(); self.spin = nil }
-                self.needsDisplay = true
+                self.turn(self.vel); self.vel *= 0.92
+                if abs(self.vel) < 0.6 { t.invalidate(); self.spin = nil; self.finishScrub() }
+            }
+        } else { finishScrub() }
+    }
+
+    // MARK: Scrub
+
+    /// The wheel turned by dx points: move the video (or press the player's keys).
+    private func turn(_ dx: CGFloat) {
+        off += dx
+        if live, let v = video, let cur = now {
+            // 1 s per 2 pt; a fast drag or flick covers 6× the ground.
+            let fast: Double = abs(vel) > 6 ? 6 : 1
+            target = max(0, min(v.duration - 1, cur + Double(dx) / 2 * fast))
+            labelUntil = CACurrentMediaTime() + 1.2
+            if CACurrentMediaTime() - sentAt > 0.15 { send() }
+        } else {
+            acc += dx
+            while abs(acc) >= Self.rib {
+                let s: CGFloat = acc > 0 ? 1 : -1
+                acc -= s * Self.rib
+                KeySender.press(s > 0 ? fwd : back)
+                total += s > 0 ? secs : -secs
+                labelUntil = CACurrentMediaTime() + 1.0
             }
         }
         needsDisplay = true
     }
 
-    /// Wheel: every rib that passes the notch is one key press.
-    private func turn(_ dx: CGFloat) {
-        off += dx; acc += dx
-        while abs(acc) >= Self.rib {
-            let s: CGFloat = acc > 0 ? 1 : -1
-            acc -= s * Self.rib
-            step(s > 0)
+    private func send() {
+        guard let t = target else { return }
+        sentAt = CACurrentMediaTime()
+        VideoBridge.seek(app, to: t)
+    }
+
+    private func finishScrub() {
+        guard let t = target else { needsDisplay = true; return }
+        VideoBridge.seek(app, to: t) { [weak self] _ in
+            guard let self = self else { return }
+            // Count on from where it landed; read the truth again shortly.
+            if var v = self.video { v.time = t; self.video = v; self.videoAt = CACurrentMediaTime() }
+            self.target = nil
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.refresh() }
         }
+        needsDisplay = true
     }
 
-    private func step(_ forward: Bool) {
-        KeySender.press(forward ? fwd : back)
-        total += forward ? secs : -secs
-        labelUntil = CACurrentMediaTime() + 1.0
+    // MARK: Speed
+
+    private func openSpeed() { speedMode = true; keepSpeedOpen() }
+    private func closeSpeed() { speedMode = false; speedTimer?.invalidate(); needsDisplay = true }
+    private func keepSpeedOpen() {
+        speedTimer?.invalidate()
+        speedTimer = Timer.duringTouches(4, repeats: false) { [weak self] _ in self?.closeSpeed() }
+        needsDisplay = true
     }
 
-    /// Speed: presses repeat while held, faster the further you push.
-    private func startRepeating() {
-        repeatT?.invalidate()
-        var next = CACurrentMediaTime()
-        repeatT = Timer.duringTouches(1.0 / 32, repeats: true) { [weak self] _ in
-            guard let self = self, abs(self.push) > 10 else { return }
-            let now = CACurrentMediaTime()
-            guard now >= next else { return }
-            let edge = self.bounds.width / 2 - 10
-            let rate: Double = abs(self.push) > edge * 0.75 ? 8 : abs(self.push) > edge * 0.4 ? 4 : 2
-            next = now + 1 / rate
-            self.step(self.push > 0)
-            self.needsDisplay = true
+    private func pickRate(at x: CGFloat) {
+        let i = max(0, min(Self.rates.count - 1, Int((x - 4) / (bounds.width - 8) * CGFloat(Self.rates.count))))
+        let r = Self.rates[i]
+        keepSpeedOpen()
+        if live {
+            VideoBridge.setRate(app, r) { [weak self] ok in
+                guard let self = self else { return }
+                if ok, var v = self.video { v.rate = r; self.video = v; self.videoAt = CACurrentMediaTime() }
+                self.needsDisplay = true
+            }
+        } else if back == "j" {
+            // YouTube without the bridge: its own speed keys (0.25 a step), counted from the last pick.
+            let steps = Int(((r - keyRate) / 0.25).rounded())
+            for _ in 0..<abs(steps) { KeySender.press(steps > 0 ? "shift+." : "shift+,") }
+            keyRate = r
+        } else {
+            flash("Turn on JavaScript from Apple Events")
         }
+        needsDisplay = true
     }
+    private var keyRate: Double = 1
 
-    private var flashText: String?, flashUntil: CFTimeInterval = 0
-    private func flash(_ s: String) { flashText = s; flashUntil = CACurrentMediaTime() + 1.2; needsDisplay = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.25) { [weak self] in self?.needsDisplay = true } }
+    private func flash(_ s: String) {
+        flashText = s; flashUntil = CACurrentMediaTime() + 2; needsDisplay = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.05) { [weak self] in self?.needsDisplay = true }
+    }
 
     // MARK: Drawing
 
     static let accent = NSColor(srgbRed: 1, green: 0.48, blue: 0.27, alpha: 1)
 
+    static func clock(_ s: Double) -> String {
+        let n = max(0, Int(s.rounded())), h = n / 3600, m = n / 60 % 60, sec = n % 60
+        return h > 0 ? String(format: "%d:%02d:%02d", h, m, sec) : String(format: "%d:%02d", m, sec)
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         let r = bounds.insetBy(dx: 0, dy: 1)
         NSColor(srgbRed: 0.07, green: 0.07, blue: 0.08, alpha: 1).setFill()
         NSBezierPath(roundedRect: r, xRadius: 7, yRadius: 7).fill()
-        let now = CACurrentMediaTime()
-        let mid = bounds.midX
-        if Self.speedMode {
-            NSColor(white: 0.24, alpha: 1).setFill()
-            NSBezierPath(roundedRect: NSRect(x: 10, y: 14.5, width: bounds.width - 20, height: 1.5), xRadius: 0.75, yRadius: 0.75).fill()
-            for (f, t) in [(0.08, "8×"), (0.26, "4×"), (0.74, "4×"), (0.92, "8×")] as [(CGFloat, String)] {
-                label(t, x: bounds.width * f, y: 2, size: 7, color: NSColor(white: 0.5, alpha: 1), center: true)
+        let t = CACurrentMediaTime()
+        if speedMode {
+            let cur = live ? (video?.rate ?? 1) : keyRate
+            let w = (bounds.width - 8) / CGFloat(Self.rates.count)
+            for (i, rate) in Self.rates.enumerated() {
+                let cell = NSRect(x: 4 + CGFloat(i) * w + 1, y: 4, width: w - 2, height: 22)
+                (abs(rate - cur) < 0.01 ? Self.accent : NSColor(white: 0.18, alpha: 1)).setFill()
+                NSBezierPath(roundedRect: cell, xRadius: 5, yRadius: 5).fill()
+                label(String(format: "%g×", rate), x: cell.midX, y: 8, size: 10, color: .white, center: true)
             }
-            let kx = mid + push
-            Self.accent.withAlphaComponent(0.35).setFill()
-            NSBezierPath(ovalIn: NSRect(x: kx - 11, y: 4, width: 22, height: 22)).fill()
-            Self.accent.setFill()
-            NSBezierPath(ovalIn: NSRect(x: kx - 8, y: 7, width: 16, height: 16)).fill()
-        } else {
-            // Ribs on a turning drum: full height at the notch, shrinking and fading to the edges.
-            let span = bounds.width / 2
-            var x = (off.truncatingRemainder(dividingBy: Self.rib) + Self.rib).truncatingRemainder(dividingBy: Self.rib)
-            while x < bounds.width {
-                let c = min(1, abs(x - mid) / span)
-                let h = 20 * (1 - c * 0.45), w = 2.2 * (1 - c * 0.5)
-                NSColor(white: 0.82, alpha: 1 - c * 0.85).setFill()
-                NSBezierPath(roundedRect: NSRect(x: x - w / 2, y: 15 - h / 2, width: w, height: h), xRadius: w / 2, yRadius: w / 2).fill()
-                x += Self.rib
-            }
-            Self.accent.setFill()
-            NSBezierPath(roundedRect: NSRect(x: mid - 1.5, y: 3, width: 3, height: 24), xRadius: 1.5, yRadius: 1.5).fill()
+            if let f = flashText, t < flashUntil { pill(f, strong: true) }
+            return
         }
-        // Mode bars at the right edge.
-        for (i, on) in [!Self.speedMode, Self.speedMode].enumerated() {
-            (on ? Self.accent : NSColor(white: 0.3, alpha: 1)).setFill()
-            NSBezierPath(roundedRect: NSRect(x: bounds.width - 5, y: 8 + CGFloat(i) * 8, width: 2.5, height: 6), xRadius: 1.25, yRadius: 1.25).fill()
+        // Ribs on a turning drum: full height at the notch, shrinking and fading to the edges.
+        let mid = bounds.midX, span = bounds.width / 2
+        var x = (off.truncatingRemainder(dividingBy: Self.rib) + Self.rib).truncatingRemainder(dividingBy: Self.rib)
+        while x < bounds.width {
+            let c = min(1, abs(x - mid) / span)
+            let h = 18 * (1 - c * 0.45), w = 2.2 * (1 - c * 0.5)
+            NSColor(white: 0.82, alpha: 1 - c * 0.85).setFill()
+            NSBezierPath(roundedRect: NSRect(x: x - w / 2, y: 16 - h / 2, width: w, height: h), xRadius: w / 2, yRadius: w / 2).fill()
+            x += Self.rib
         }
-        // What it did: "+30 s", or the mode name right after a switch.
-        if let f = flashText, now < flashUntil {
-            pill(f)
-        } else if total != 0 && now < labelUntil {
-            pill((total > 0 ? "+" : "−") + "\(abs(total)) s")
+        Self.accent.setFill()
+        NSBezierPath(roundedRect: NSRect(x: mid - 1.5, y: 5, width: 3, height: 22), xRadius: 1.5, yRadius: 1.5).fill()
+        // The real time and a progress line, when the video can be read.
+        if live, let v = video, v.duration > 0, let cur = now {
+            Self.accent.setFill()
+            NSRect(x: 2, y: bounds.height - 3, width: (bounds.width - 4) * CGFloat(min(1, cur / v.duration)), height: 2).fill()
+            let speed = abs(v.rate - 1) > 0.01 ? String(format: "  %g×", v.rate) : ""
+            pill(Self.clock(cur) + " / " + Self.clock(v.duration) + speed, strong: target != nil)
+        }
+        if let f = flashText, t < flashUntil { pill(f, strong: true) }
+        else if video == nil, total != 0, t < labelUntil {
+            pill((total > 0 ? "+" : "−") + "\(abs(total)) s", strong: true)
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.05) { [weak self] in self?.needsDisplay = true }
         }
     }
 
-    private func pill(_ s: String) {
-        let a = NSAttributedString(string: s, attributes: [.font: NSFont.systemFont(ofSize: 9, weight: .semibold), .foregroundColor: NSColor.white])
-        let w = a.size().width + 10
-        let rect = NSRect(x: 4, y: 4, width: w, height: 12)
-        Self.accent.setFill(); NSBezierPath(roundedRect: rect, xRadius: 6, yRadius: 6).fill()
-        a.draw(at: NSPoint(x: rect.minX + 5, y: rect.minY))
+    private func pill(_ s: String, strong: Bool) {
+        let a = NSAttributedString(string: s, attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 8.5, weight: .semibold), .foregroundColor: NSColor.white])
+        let rect = NSRect(x: 4, y: 3, width: a.size().width + 8, height: 11)
+        (strong ? Self.accent : NSColor(white: 0.07, alpha: 0.85)).setFill()
+        NSBezierPath(roundedRect: rect, xRadius: 5, yRadius: 5).fill()
+        a.draw(at: NSPoint(x: rect.minX + 4, y: rect.minY))
     }
 
     private func label(_ s: String, x: CGFloat, y: CGFloat, size: CGFloat, color: NSColor, center: Bool) {
-        let a = NSAttributedString(string: s, attributes: [.font: NSFont.systemFont(ofSize: size, weight: .medium), .foregroundColor: color])
+        let a = NSAttributedString(string: s, attributes: [.font: NSFont.systemFont(ofSize: size, weight: .semibold), .foregroundColor: color])
         a.draw(at: NSPoint(x: center ? x - a.size().width / 2 : x, y: y))
     }
 }

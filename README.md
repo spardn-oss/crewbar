@@ -191,7 +191,7 @@ the page title, read through the Accessibility permission CrewBar already has.
 
 | App | Character | Buttons |
 |---|---|---|
-| **Netflix, Prime Video, YouTube, Hotstar, JioCinema, SonyLIV, ZEE5, Disney+…** (Chrome, Safari, Edge, Brave, Arc, Firefox) | **Mochi** the cat, watching with popcorn | **Seek dial** (drag the ribs to seek, flick to keep spinning; hold it to switch to push-to-speed: 2×/4×/8×), play/pause, full screen (volume is on the Control Strip); Netflix **Skip intro**; YouTube **CC**, **Next** |
+| **Netflix, Prime Video, YouTube, Hotstar, JioCinema, SonyLIV, ZEE5, Disney+…** (Chrome, Safari, Edge, Brave, Arc, Firefox) | **Mochi** the cat, watching with popcorn | **Seek dial**: drag to move the video to any point (the real time shows), flick for long jumps; hold it for the speed bar (0.5×–2×). Needs "Allow JavaScript from Apple Events" in the browser's Developer menu once; without it the dial jumps 10 s a step. Then play/pause, full screen (volume is on the Control Strip); Netflix **Skip intro**; YouTube **CC**, **Next** |
 | **QuickTime, VLC, IINA, TV, Prime Video app** | **Mochi** | same, with the app's own full-screen shortcut |
 | **Excel** | **Benny** the beaver, cells light up | Sum, Filter, Fill down, Today, ₹/$ format, %, fx. **fn** swaps in F1–F12 (F2 and F4 marked) |
 | **Outlook** | **Pip** the puffin catches the mail | New, Reply, Reply all, Forward, Archive, Delete |
