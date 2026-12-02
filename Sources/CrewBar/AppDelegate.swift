@@ -41,6 +41,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static let finishedShowFor: TimeInterval = 8
     private var finishedShowing = false
     private var finishedDismissed: Date?      // the doneAt whose Finished bar you've moved past
+    private var ignoredPrompt: String?        // the waiting prompt you tapped Ignore on (session + prompt)
+    /// Which waiting prompt this is: the session and its question, so Ignore lasts until Claude asks again.
+    static func promptKey(_ session: String, _ permission: String?) -> String { session + "\u{1}" + (permission ?? "") }
     private var keyMonitor: Any?
     static var lastKeyAt = Date.distantPast
     /// Messengers (config "messengers"): Dock badges going up bring a character with the news.
@@ -129,6 +132,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.refresh()
         }
         touchBarController.onOpenTerminal = { [weak self] in self?.openTerminal() }
+        touchBarController.onIgnorePrompt = { [weak self] in
+            guard let self = self, let shown = self.sessions.shown else { return }
+            self.ignoredPrompt = Self.promptKey(shown.id, shown.session.permission)
+            self.refresh()
+        }
         touchBarController.onToggleFocus = { [weak self] in self?.toggleFocus() }
         touchBarController.onGetLimits = { [weak self] in self?.setupWindow.show() }
         touchBarController.onUsageOpened = { [weak self] in self?.fetchLiveLimits(force: true) }
@@ -439,7 +447,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             TouchBarController.busyMoods.contains(claudeLook?.mood ?? .idle) || s.permission != nil
                 || s.question != nil || s.work.running != nil || justDone
         } ?? false
-        let needsAnswer = s0.map { $0.permission != nil || $0.question != nil } ?? false
+        // A prompt you ignored stops taking over other apps' bars (the terminal still shows it).
+        let ignored = sessions.shown.map { Self.promptKey($0.id, $0.session.permission) == ignoredPrompt && $0.session.permission != nil } ?? false
+        let needsAnswer = !ignored && (s0.map { $0.permission != nil || $0.question != nil } ?? false)
         let finishedFresh = s0?.doneAt.map { now.timeIntervalSince($0) < Self.finishedShowFor && $0 != finishedDismissed } == true
         let finishedAway = finishedFresh && !inTerminal   // full bar, so the whole session name fits
         finishedShowing = finishedAway

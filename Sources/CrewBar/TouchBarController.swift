@@ -60,6 +60,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
 
     var onAnswered: (() -> Void)?       // a permission button was tapped
     var onOpenTerminal: (() -> Void)?     // also "Go to Claude"
+    var onIgnorePrompt: (() -> Void)?     // "Ignore": hide this waiting prompt until Claude asks something new
     var onToggleFocus: (() -> Void)?
     /// In an app's own bar: "show me Claude instead" / back to the app's buttons.
     var onShowClaude: (() -> Void)?
@@ -135,6 +136,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
     private let workFiveHour = LimitMeterView(title: "5h", wide: false)
     private let askNow = NowView(frame: .zero)
     private let goButton = CrewButton(title: "Go to Claude", symbol: "arrow.uturn.backward", style: .primary)
+    private let ignoreButton = CrewButton(title: "Ignore", symbol: "eye.slash", style: .chip, tight: true)
     private let backButton = CrewButton(title: "map", symbol: "chevron.left", style: .chip, tight: true)
     private var logChips: [CrewButton] = []
     private var showingLog = false
@@ -203,6 +205,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
                           bottom: c.permission.map { "Needs you: " + Self.shortPrompt($0) } ?? c.note ?? "Needs you",
                           busy: c.permission != nil)
             goButton.glowing = c.permission != nil
+            ignoreButton.isHidden = c.permission == nil
             if showingLog { fillLogRow(c.work) }
             if let q = c.question { fillQuestionRow(q, canAnswer: c.inClaudeApp) }
             skillsAllowed = c.inClaudeApp && !config.minimal
@@ -479,7 +482,8 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
 
         // In another app: say what Claude needs and offer to go back to it (no key presses here).
         goButton.onTap = { [weak self] in self?.onOpenTerminal?() }
-        for v in [askNow, goButton] as [NSView] { askRow.addArrangedSubview(v) }
+        ignoreButton.onTap = { [weak self] in self?.onIgnorePrompt?() }
+        for v in [askNow, ignoreButton, goButton] as [NSView] { askRow.addArrangedSubview(v) }
 
         questionLabel.font = .systemFont(ofSize: 12, weight: .medium)
         questionLabel.textColor = .white
