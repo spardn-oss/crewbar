@@ -102,10 +102,7 @@ final class SeekDial: NSView {
     override func mouseDragged(with event: NSEvent) { move(convert(event.locationInWindow, from: nil).x) }
     override func mouseUp(with event: NSEvent) { end(convert(event.locationInWindow, from: nil).x) }
 
-    private var hinted = false
     private func begin(_ x: CGFloat) {
-        // The browser's setting is off: say where to turn it on (once), the dial still jumps meanwhile.
-        if VideoBridge.jsOff, !hinted { hinted = true; flash("View › Developer › Allow JS from Apple Events") }
         if spin != nil { spin?.invalidate(); spin = nil; finishScrub() }   // a new touch stops a flick where it is
         lastX = x; startX = x; lastT = CACurrentMediaTime(); vel = 0; total = 0; moved = false
         holdTimer?.invalidate()
@@ -201,19 +198,23 @@ final class SeekDial: NSView {
         let i = max(0, min(Self.rates.count - 1, Int((x - 4) / (bounds.width - 8) * CGFloat(Self.rates.count))))
         let r = Self.rates[i]
         keepSpeedOpen()
-        if live {
-            VideoBridge.setRate(app, r) { [weak self] ok in
-                guard let self = self else { return }
-                if ok, var v = self.video { v.rate = r; self.video = v; self.videoAt = CACurrentMediaTime() }
-                self.needsDisplay = true
-            }
-        } else if back == "j" {
-            // YouTube without the bridge: its own speed keys (0.25 a step), counted from the last pick.
+        guard live else { speedByKeys(r); return }
+        VideoBridge.setRate(app, r) { [weak self] ok in
+            guard let self = self else { return }
+            if ok, var v = self.video { v.rate = r; self.video = v; self.videoAt = CACurrentMediaTime(); self.keyRate = r }
+            else { self.speedByKeys(r) }   // Chrome refuses speed from the system: YouTube's own keys
+            self.needsDisplay = true
+        }
+    }
+
+    /// Speed without the bridge: YouTube's own keys (0.25 a step), counted from the last pick.
+    private func speedByKeys(_ r: Double) {
+        if back == "j" {
             let steps = Int(((r - keyRate) / 0.25).rounded())
             for _ in 0..<abs(steps) { KeySender.press(steps > 0 ? "shift+." : "shift+,") }
             keyRate = r
         } else {
-            flash(VideoBridge.supports(app) ? "Turn on JavaScript from Apple Events" : "No speed control here")
+            flash(VideoBridge.jsOff ? "Speed: View › Developer › Allow JS from Apple Events" : "No speed control here")
         }
         needsDisplay = true
     }
@@ -239,7 +240,7 @@ final class SeekDial: NSView {
         NSBezierPath(roundedRect: r, xRadius: 7, yRadius: 7).fill()
         let t = CACurrentMediaTime()
         if speedMode {
-            let cur = live ? (video?.rate ?? 1) : keyRate
+            let cur = keyRate
             let w = (bounds.width - 8) / CGFloat(Self.rates.count)
             for (i, rate) in Self.rates.enumerated() {
                 let cell = NSRect(x: 4 + CGFloat(i) * w + 1, y: 4, width: w - 2, height: 22)

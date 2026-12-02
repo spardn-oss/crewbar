@@ -25,16 +25,30 @@ universal: $(SOURCES)
 	swiftc -O -target x86_64-apple-macos12 $(SOURCES) -o build/$(APP)-x86_64
 	lipo -create build/$(APP)-arm64 build/$(APP)-x86_64 -output $(BINARY)
 
+# The Now Playing helper (third_party/mediaremote-adapter, BSD-3): the seek dial reads and
+# moves any player's video through macOS's own Now Playing service, run via /usr/bin/perl.
+ADAPTER = third_party/mediaremote-adapter
+ADAPTER_SRC = $(wildcard $(ADAPTER)/src/adapter/*.m $(ADAPTER)/src/private/*.m $(ADAPTER)/src/utility/*.m)
+ADAPTER_FW = build/MediaRemoteAdapter.framework
+$(ADAPTER_FW)/MediaRemoteAdapter: $(ADAPTER_SRC)
+	mkdir -p $(ADAPTER_FW)
+	clang -dynamiclib -fobjc-arc -O2 -arch arm64 -arch x86_64 -mmacosx-version-min=12.0 \
+	  -I$(ADAPTER)/include -I$(ADAPTER)/src -framework Foundation -framework AppKit -framework UniformTypeIdentifiers \
+	  -install_name @rpath/MediaRemoteAdapter.framework/MediaRemoteAdapter $(ADAPTER_SRC) -o $@
+	codesign --force --sign - $@
+
 # Wrap the binary in a minimal .app bundle. macOS ties the Accessibility
 # permission to the bundle's signature: with the local identity from
 # ./setup-signing.sh it stays the same across rebuilds; ad-hoc it doesn't.
-bundle: $(if $(BUILD_DONE),,build)
+bundle: $(if $(BUILD_DONE),,build) $(ADAPTER_FW)/MediaRemoteAdapter
 	rm -rf $(BUNDLE)
 	mkdir -p $(BUNDLE)/Contents/MacOS
 	mkdir -p $(BUNDLE)/Contents/Resources
 	cp packaging/Info.plist $(BUNDLE)/Contents/
 	cp packaging/AppIcon.icns $(BUNDLE)/Contents/Resources/
 	cp $(BINARY) $(BUNDLE)/Contents/MacOS/
+	cp -R $(ADAPTER_FW) $(BUNDLE)/Contents/Resources/
+	cp $(ADAPTER)/bin/mediaremote-adapter.pl $(BUNDLE)/Contents/Resources/
 	@# codesign only finds identities in the search list, so add the signing
 	@# keychain for this one signature and put the list back right after.
 	@if [ -f "$(SIGN_KC)" ]; then \

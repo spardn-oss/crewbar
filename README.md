@@ -191,7 +191,7 @@ the page title, read through the Accessibility permission CrewBar already has.
 
 | App | Character | Buttons |
 |---|---|---|
-| **Netflix, Prime Video, YouTube, Hotstar, JioCinema, SonyLIV, ZEE5, Disney+…** (Chrome, Safari, Edge, Brave, Arc, Firefox) | **Mochi** the cat, watching with popcorn | **Seek dial**: drag to move the video to any point (the real time shows), flick for long jumps; hold it for the speed bar (0.5×–2×). Needs "Allow JavaScript from Apple Events" in the browser's Developer menu once (Chrome, Edge, Brave, Safari; QuickTime works as is); without it, and in Firefox or other players, the dial jumps 5–10 s a step. Play and full screen show the video's state (▶ when paused, exit when full screen). Then play/pause, full screen (volume is on the Control Strip); Netflix **Skip intro**; YouTube **CC**, **Next** |
+| **Netflix, Prime Video, YouTube, Hotstar, JioCinema, SonyLIV, ZEE5, Disney+…** (Chrome, Safari, Edge, Brave, Arc, Firefox) | **Mochi** the cat, watching with popcorn | **Seek dial**: drag to move the video to any point (the real time shows), flick for long jumps; hold it for the speed bar (0.5×–2×). Scrubbing uses macOS's own Now Playing service (like the Mac's own scrubber), so it needs no setting. For speed in Chrome, turn on "Allow JavaScript from Apple Events" in its Developer menu once; otherwise YouTube's own speed keys are used. Play and full screen show the video's state (▶ when paused, exit when full screen). Then play/pause, full screen (volume is on the Control Strip); Netflix **Skip intro**; YouTube **CC**, **Next** |
 | **QuickTime, VLC, IINA, TV, Prime Video app** | **Mochi** | same, with the app's own full-screen shortcut |
 | **Excel** | **Benny** the beaver, cells light up | Sum, Filter, Fill down, Today, ₹/$ format, %, fx. **fn** swaps in F1–F12 (F2 and F4 marked) |
 | **Outlook** | **Pip** the puffin catches the mail | New, Reply, Reply all, Forward, Archive, Delete |
@@ -419,5 +419,8 @@ make uninstall
 ```
 
 ## License
+
+Includes [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) (BSD 3-Clause, Copyright (c) 2025 Jonas van den Berg and contributors) in `third_party/mediaremote-adapter`, used to read and move the playing video through macOS's Now Playing service.
+
 
 MIT, see [LICENSE](LICENSE).
