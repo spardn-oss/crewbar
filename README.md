@@ -367,6 +367,7 @@ exactly those.
   "staleMinutes": 30,
   "messengers": false,
   "meetings": false,
+  "weather": false,
   "terminalBundleIDs": ["com.apple.Terminal", "com.googlecode.iterm2"]
 }
 ```
@@ -382,6 +383,12 @@ every 2 minutes. Off by default.
 10 minutes before and again at 1 minute, with the title and the time left; Open
 joins the call (only Teams, Meet, Zoom or Webex links are opened). macOS asks once
 for Calendar access, and nothing leaves your Mac. Off by default.
+
+`"weather": true` dresses Sonu, the pet in the Control Strip, for the weather: a
+muffler under 12 °C, snow, rain or wind streaks behind him, sweat and a sun over
+32 °C. macOS asks once for Location access. Your location, rounded to one decimal
+(about 10 km), is sent to [open-meteo.com](https://open-meteo.com) once an hour;
+nothing else is sent. Offline or without a location he just wears nothing. Off by default.
 
 A skill is either a plain string or an object: `send` is what gets typed
 (then Return), `icon` is any [SF Symbol](https://developer.apple.com/sf-symbols/) name.

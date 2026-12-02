@@ -110,6 +110,14 @@ enum SelfTest {
         let sonuL = AppDelegate.sonuLines(PlanLimits(fiveHour: .init(used: 71, resetsAt: Date().addingTimeInterval(3700)), weekly: nil, updatedAt: Date()),
                                        Conditions(battery: 12), stale: false, now: Date())
         precondition(sonuL.first?.0 == "71%" && sonuL.first?.1 == "5h" && sonuL[1].1 == "left" && sonuL.last?.1 == "battery", "Sonu's lines")
+        // Weather codes and open-meteo's reply → Sonu's outfit.
+        precondition(WeatherNow.isSnow(code: 71) && WeatherNow.isSnow(code: 86) && !WeatherNow.isSnow(code: 61) && !WeatherNow.isSnow(code: 0))
+        precondition(WeatherNow.isRain(code: 51) && WeatherNow.isRain(code: 67) && WeatherNow.isRain(code: 82) && !WeatherNow.isRain(code: 3) && !WeatherNow.isRain(code: 95))
+        let wx = WeatherNow.parse(Data(#"{"current":{"temperature_2m":4.2,"wind_speed_10m":31,"precipitation":0.4,"weather_code":73}}"#.utf8))
+        precondition(wx == WeatherNow(tempC: 4.2, windKmh: 31, rain: false, snow: true) && wx!.cold && wx!.windy && !wx!.hot, "weather parse")
+        precondition(WeatherNow.parse(Data(#"{"current":{"temperature_2m":34,"wind_speed_10m":5,"precipitation":0,"weather_code":61}}"#.utf8)).map { $0.hot && $0.rain && !$0.cold } == true)
+        precondition(WeatherNow.parse(Data(#"{"current":{"temperature_2m":"x"}}"#.utf8)) == nil && WeatherNow.parse(Data("junk".utf8)) == nil
+                     && WeatherNow.parse(Data(#"{"current":{"temperature_2m":999,"wind_speed_10m":5}}"#.utf8)) == nil, "bad weather JSON")
         // Every built-in shortcut parses; junk doesn't.
         let packs = [AppPack.excel, AppPack.outlook, AppPack.whatsapp, AppPack.teams, AppPack.settings, AppPack.instagram, AppPack.sheets, AppPack.gmail, AppPack.auto(name: "x", browser: true, logo: nil), AppPack.auto(name: "x", browser: false, logo: nil), netflix, yt, AppPack.video(name: "VLC", native: true)]
         for pack in packs { for b in pack.buttons + (pack.page2 ?? []) {

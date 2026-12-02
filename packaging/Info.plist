@@ -20,6 +20,10 @@
 	<string>With "meetings" on, CrewBar shows your next meeting on the Touch Bar. Nothing leaves your Mac.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>With "meetings" on, CrewBar shows your next meeting on the Touch Bar. Nothing leaves your Mac.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>With "weather" on, Sonu dresses for the weather. Your location, rounded to about 10 km, goes to open-meteo.com once an hour.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>With "weather" on, Sonu dresses for the weather. Your location, rounded to about 10 km, goes to open-meteo.com once an hour.</string>
 	<key>CFBundleVersion</key>
 	<string>30</string>
 	<key>LSMinimumSystemVersion</key>

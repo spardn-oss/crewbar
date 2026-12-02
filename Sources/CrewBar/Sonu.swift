@@ -1,12 +1,14 @@
 import AppKit
 
-/// Sonu: a sleepy grey drop with a curled top, the pet in the Control Strip. Next to him, two
-/// small lines rotate every 6 s (usage, time left, reset, battery…). His mood follows CrewBar's
+/// Sonu: a sleepy grey drop with a curled top, the pet in the Control Strip. Next to him, one
+/// short value (usage, time left, week, battery…) that changes every 10 minutes, or on a tap. His mood follows CrewBar's
 /// data, never a pop-up: floats while Claude works, "!" when Claude needs you, sweats over 75 %,
 /// sleeps at the limit, drowsy on low battery, ⚡ charging, blush and hop when a job is done,
 /// drifts when idle, moon at night.
-/// Gestures: tap (giggles, then onTap), double tap (a surprised spin), hold (cuddles, then
-/// onLongPress), drag sideways (floats along, drifts back). Touch rules: docs/TOUCH.md.
+/// Calm on purpose: slow breathing, rare blinks, a yawn, stretch or look-around every few minutes.
+/// With config "weather": a muffler when cold, snow, rain, wind streaks, or sweat and sun when hot.
+/// Gestures: tap (giggles, next value), double tap (a surprised spin, then onTap), hold (cuddles,
+/// then onLongPress), drag sideways (floats along, drifts back). Touch rules: docs/TOUCH.md.
 final class SonuView: NSView {
     var onTap: (() -> Void)?
     var onLongPress: (() -> Void)?
@@ -14,6 +16,10 @@ final class SonuView: NSView {
     var mood: ClawdView.Mood = .idle
     /// The 5-hour usage, 0…100+: over 75 he sweats, at 100 he sleeps.
     var usage: Double?
+    /// The weather outside (nil: off or offline, nothing drawn).
+    var weather: WeatherNow?
+    /// How long one value stays before the next.
+    static let lineSeconds: CFTimeInterval = 600
     /// The rotating lines: (top, bottom, colour of the top line).
     var lines: [(String, String, NSColor)] = [] { didSet { if lines.count != oldValue.count { idx = 0 } } }
 
@@ -22,6 +28,7 @@ final class SonuView: NSView {
     private var react: String?, reactUntil: CFTimeInterval = 0
     private var lastTap: CFTimeInterval = 0, startX: CGFloat = 0, dragX: CGFloat = 0, dragging = false, held = false
     private var look: CGFloat = 0, lookUntil: CFTimeInterval = 0, blinkAt: CFTimeInterval = 0
+    private var idleAt = CACurrentMediaTime() + 90   // next yawn / stretch / look-around
 
     // The Control Strip caps an item at ~58 pt (measured on the bar): Sonu plus one short value.
     static let petWidth: CGFloat = 25, textWidth: CGFloat = 33
@@ -35,10 +42,15 @@ final class SonuView: NSView {
         super.viewDidMoveToWindow()
         timer?.invalidate(); timer = nil
         guard window != nil else { return }
-        // 20 fps is plenty for a slow pet; off screen it stops.
-        timer = Timer.duringTouches(1.0 / 20, repeats: true) { [weak self] _ in
+        // 12 fps is plenty for a calm pet; off screen it stops.
+        timer = Timer.duringTouches(1.0 / 12, repeats: true) { [weak self] _ in
             guard let self = self, !self.isHiddenOrHasHiddenAncestor else { return }
-            if CACurrentMediaTime() - self.lineAt > 6 { self.idx += 1; self.lineAt = CACurrentMediaTime() }
+            let now = CACurrentMediaTime()
+            if now - self.lineAt > Self.lineSeconds { self.idx += 1; self.lineAt = now }
+            if now > self.idleAt {   // a small action every 2–5 minutes, only when nothing else is going on
+                if self.shownMood == "calm" { self.act(["yawn", "stretch", "peek"].randomElement()!, 3) }
+                self.idleAt = now + Double.random(in: 120...300)
+            }
             self.needsDisplay = true
         }
     }
@@ -72,10 +84,13 @@ final class SonuView: NSView {
         defer { dragging = false }
         guard !blocked, !held, !dragging else { return }
         let now = CACurrentMediaTime()
-        if now - lastTap < 0.32 { act("spin", 0.9); lastTap = 0; return }   // double tap: just the spin
+        if now - lastTap < 0.32 {   // double tap: undo the first tap's value step, spin, open the home bar
+            idx = max(0, idx - 1); lastTap = 0
+            act("spin", 0.9); onTap?(); return
+        }
         lastTap = now
+        idx += 1; lineAt = now   // tap: the next value right away
         act("tickle", 0.9)
-        onTap?()
     }
     private func act(_ r: String, _ secs: Double) { react = r; reactUntil = CACurrentMediaTime() + secs }
 
@@ -107,23 +122,27 @@ final class SonuView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         let t = CACurrentMediaTime(), m = shownMood
-        if t > lookUntil { look = [0, 0, -5, 5].randomElement()!; lookUntil = t + 1.8 + Double.random(in: 0...2.6) }
-        let blink = t > blinkAt && t < blinkAt + 0.13
-        if t > blinkAt + 0.13 { blinkAt = t + 2.4 + Double.random(in: 0...2.8) }
+        if t > lookUntil { look = [0, 0, 0, -5, 5].randomElement()!; lookUntil = t + 6 + Double.random(in: 0...8) }
+        if m == "peek" { look = (reactUntil - t) > 1.5 ? -6 : 6 }
+        let blink = t > blinkAt && t < blinkAt + 0.18
+        if t > blinkAt + 0.18 { blinkAt = t + 4 + Double.random(in: 0...5) }
         if !dragging { dragX *= 0.85 }
 
         // Glow behind him (pulses when working or charging; dim at the limit or on low battery).
         // A faint haze behind him (not a disc): brighter when working or charging, dim at the limit.
-        let glow: CGFloat = m == "limit" || m == "low" ? 0.03 : m == "work" || m == "charge" ? 0.10 + 0.06 * CGFloat(sin(t * 3)) : 0.05 + 0.02 * CGFloat(sin(t * 1.5))
+        let glow: CGFloat = m == "limit" || m == "low" ? 0.03 : m == "work" || m == "charge" ? 0.10 + 0.06 * CGFloat(sin(t * 1.6)) : 0.05 + 0.02 * CGFloat(sin(t * 0.8))
         if let g = NSGradient(colors: [NSColor(srgbRed: 0.82, green: 0.89, blue: 1, alpha: glow), NSColor(srgbRed: 0.82, green: 0.89, blue: 1, alpha: 0)]) {
             g.draw(in: NSBezierPath(ovalIn: NSRect(x: 0, y: 1, width: Self.petWidth, height: bounds.height - 2)), relativeCenterPosition: .zero)   // round, no edges
         }
+        if let w = weather { drawWeatherBehind(w, t: t) }
 
         NSGraphicsContext.saveGraphicsState()
         let k = bounds.height / 310   // fits the curl in; centred in his slot
-        var lift = sin(t * 1.6) * 3, rot = 0.0, sx = 1 + sin(t * 2) * 0.012
-        if m == "work" { lift = -14 + sin(t * 2.4) * 5 }
-        if m == "done" { lift = -abs(sin(t * 6)) * 18 }
+        var lift = sin(t * 0.9) * 3, rot = 0.0, sx = 1 + sin(t * 0.9) * 0.014   // slow breathing
+        if m == "work" { lift = -14 + sin(t * 1.5) * 5 }
+        if m == "done" { lift = -abs(sin(t * 4)) * 18 }
+        if m == "stretch" { let s = sin(min(1, (3 - (reactUntil - t)) / 3) * .pi); sx = 1 - 0.07 * s; lift = -6 * s }
+        if m == "yawn" { sx = 1 + 0.03 * sin(min(1, (3 - (reactUntil - t)) / 3) * .pi) }
         if m == "tickle" { rot = sin(t * 28) * 4 }
         if m == "spin" { rot = (1 - (reactUntil - t) / 0.9) * 360 }
         if m == "drift" || m == "night" { rot = -80; lift = -58 + sin(t * 1.1) * 6 }
@@ -146,10 +165,10 @@ final class SonuView: NSView {
         // feet
         for x in [98.0, 142.0] as [CGFloat] { let f = A.oval(x, 276, 15, 12); Self.shade.setFill(); f.fill(); line(f, 3) }
         // arms (raised when happy, hugging when cuddled)
-        let up = m == "done" || m == "tickle"
+        let up = m == "done" || m == "tickle" || m == "stretch"
         for (i, side) in [(0, -1.0), (1, 1.0)] {
             let base = NSPoint(x: i == 0 ? 52 : 188, y: 214)
-            let a = up ? CGFloat(side) * (30 + 8 * CGFloat(sin(t * 12))) : m == "cuddle" ? CGFloat(-side) * 20 : CGFloat(side * sin(t * 2) * 3)
+            let a = up ? CGFloat(side) * (30 + 8 * CGFloat(sin(t * (m == "stretch" ? 2 : 9)))) : m == "cuddle" ? CGFloat(-side) * 20 : CGFloat(side * sin(t * 0.9) * 3)
             let p = A.oval(base.x + CGFloat(side) * 8, 228, 11, 17)
             var at = AffineTransform(translationByX: base.x, byY: base.y); at.rotate(byDegrees: a); at.translate(x: -base.x, y: -base.y)
             p.transform(using: at)
@@ -166,8 +185,10 @@ final class SonuView: NSView {
         NSColor(white: 1, alpha: 0.22).setFill(); A.oval(98, 190, 34, 44).fill()        // soft light
         NSColor(white: 0, alpha: 0.10).setFill(); A.oval(150, 238, 40, 34).fill()       // soft shadow
         line(b, 3)
-        // the curl on top (sways; taps slowly when thinking)
-        let sway = m == "work" ? sin(t * 5) * 9 : m == "think" ? sin(t * 2) * 6 : sin(t * 1.4) * 3
+        if let w = weather, w.cold { drawMuffler(t: t, windy: w.windy) }
+        // the curl on top (sways; taps slowly when thinking; leans in the wind)
+        let lean = weather?.windy == true ? 16 + sin(t * 3) * 5 : 0
+        let sway = lean + (m == "work" ? sin(t * 3) * 9 : m == "think" ? sin(t * 1.5) * 6 : sin(t * 0.8) * 3)
         let c = NSBezierPath()
         c.move(to: A.pt(120, 60))
         c.curve(to: A.pt(146, 18), controlPoint1: A.pt(116, 36), controlPoint2: A.pt(128, 16))
@@ -178,7 +199,7 @@ final class SonuView: NSView {
         c.lineWidth = 14; c.lineCapStyle = .round; Self.felt.setStroke(); c.stroke()
         // face
         let surprised = m == "ask" || m == "spin"
-        let shut = blink || m == "limit" || m == "cuddle" || m == "drift" || m == "night"
+        let shut = blink || m == "limit" || m == "cuddle" || m == "drift" || m == "night" || m == "yawn" || m == "stretch"
         let happy = m == "done" || m == "tickle"
         let drowsy = m == "low"
         let fx = CGFloat(m == "drift" || m == "night" || m == "limit" ? 0 : look), fy: CGFloat = m == "think" ? -6 : 0
@@ -207,6 +228,10 @@ final class SonuView: NSView {
             brow.lineCapStyle = .round; brow.lineWidth = 2.4; NSColor(white: 0.36, alpha: 1).setStroke(); brow.stroke()
         }
         if surprised { Self.ink.setFill(); A.oval(120 + fx, 218, 4.5, 5.5).fill() }
+        else if m == "yawn" {   // a slow round yawn
+            let o = max(0, sin(min(1, (3 - (reactUntil - t)) / 3) * .pi))
+            let mo = A.oval(120, 220, 7, 3 + 8 * CGFloat(o)); NSColor(srgbRed: 0.45, green: 0.2, blue: 0.25, alpha: 1).setFill(); mo.fill(); line(mo, 2.4)
+        }
         else {
             let mo = NSBezierPath(); mo.move(to: A.pt(112 + fx, 214)); mo.curve(to: A.pt(128 + fx, 214), controlPoint1: A.pt(120 + fx, happy ? 224 : m == "warn" ? 210 : 219), controlPoint2: A.pt(120 + fx, happy ? 224 : m == "warn" ? 210 : 219))
             mo.lineCapStyle = .round; line(mo, 3)
@@ -218,9 +243,53 @@ final class SonuView: NSView {
         if m == "ask" { sign("!", 160, -4, NSColor(srgbRed: 1, green: 0.35, blue: 0.48, alpha: CGFloat(0.6 + 0.4 * sin(t * 6)))) }
         if m == "think" { sign("?", 158, 0, NSColor(srgbRed: 0.62, green: 0.75, blue: 1, alpha: 0.9)) }
         if m == "limit" || m == "cuddle" || m == "night" { sign("z", 168, 70 - CGFloat((t * 14).truncatingRemainder(dividingBy: 22)), NSColor(white: 0.78, alpha: 0.9), 34) }
-        if m == "warn" { NSColor(srgbRed: 0.5, green: 0.82, blue: 1, alpha: 0.9).setFill(); A.oval(186, 150 + CGFloat((t * 16).truncatingRemainder(dividingBy: 26)), 6, 7).fill() }
+        if m == "warn" || weather?.hot == true { NSColor(srgbRed: 0.5, green: 0.82, blue: 1, alpha: 0.9).setFill(); A.oval(186, 150 + CGFloat((t * 16).truncatingRemainder(dividingBy: 26)), 6, 7).fill() }
         if m == "done" || m == "cuddle" { sign("♥", 166, 96 - CGFloat((t * 12).truncatingRemainder(dividingBy: 24)), NSColor(srgbRed: 1, green: 0.42, blue: 0.54, alpha: 0.9), 34) }
         if m == "charge" { sign("⚡", 168, 130, NSColor(srgbRed: 1, green: 0.84, blue: 0.04, alpha: CGFloat(0.6 + 0.4 * sin(t * 5))), 34) }
+    }
+
+    /// A little knitted muffler round his neck: two colours, the end flutters (more in the wind).
+    private func drawMuffler(t: Double, windy: Bool) {
+        let A = CastArt.self
+        let red = NSColor(srgbRed: 0.86, green: 0.27, blue: 0.3, alpha: 1), cream = NSColor(srgbRed: 0.98, green: 0.93, blue: 0.82, alpha: 1)
+        let band = NSBezierPath(roundedRect: NSRect(x: 66, y: 146, width: 108, height: 24), xRadius: 12, yRadius: 12)
+        red.setFill(); band.fill()
+        cream.setFill(); for x in stride(from: 80.0, to: 170, by: 22) as StrideTo<CGFloat> { NSBezierPath(rect: NSRect(x: x, y: 147, width: 8, height: 22)).fill() }
+        Self.ink.setStroke(); band.lineWidth = 3; band.stroke()
+        let flap = CGFloat(sin(t * (windy ? 6 : 1.5))) * (windy ? 10 : 3)
+        let end = NSBezierPath()
+        end.move(to: A.pt(160, 164)); end.line(to: A.pt(180 + flap, 196)); end.line(to: A.pt(196 + flap, 190)); end.line(to: A.pt(176, 160)); end.close()
+        red.setFill(); end.fill()
+        cream.setFill(); NSBezierPath(rect: NSRect(x: 172 + flap * 0.6, y: 176, width: 14, height: 6)).fill()
+        end.lineWidth = 3; end.stroke()
+    }
+
+    /// Behind him, in his slot: snow, rain, wind streaks, the sun. Slow and sparse.
+    private func drawWeatherBehind(_ w: WeatherNow, t: Double) {
+        let W = Self.petWidth, H = bounds.height
+        func fall(_ i: Int, speed: Double) -> (CGFloat, CGFloat) {
+            let x = CGFloat((Double(i) * 7.3).truncatingRemainder(dividingBy: Double(W) - 2)) + 1
+            let y = CGFloat((t * speed + Double(i) * 9.7).truncatingRemainder(dividingBy: Double(H)))
+            return (x, y)
+        }
+        if w.hot {
+            NSColor(srgbRed: 1, green: 0.8, blue: 0.2, alpha: 0.8).setFill()
+            NSBezierPath(ovalIn: NSRect(x: 0.5, y: 0.5, width: 6, height: 6)).fill()
+        }
+        if w.snow {
+            NSColor(white: 1, alpha: 0.75).setFill()
+            for i in 0..<5 { let (x, y) = fall(i, speed: 3); NSBezierPath(ovalIn: NSRect(x: x + CGFloat(sin(t + Double(i))), y: y, width: 1.6, height: 1.6)).fill() }
+        } else if w.rain {
+            NSColor(srgbRed: 0.55, green: 0.75, blue: 1, alpha: 0.6).setStroke()
+            for i in 0..<6 { let (x, y) = fall(i, speed: 14); let d = NSBezierPath(); d.move(to: NSPoint(x: x, y: y)); d.line(to: NSPoint(x: x - 0.6, y: y + 2.5)); d.lineWidth = 0.8; d.stroke() }
+        }
+        if w.windy {
+            NSColor(white: 1, alpha: 0.35).setStroke()
+            for i in 0..<3 {
+                let x = CGFloat((t * 10 + Double(i) * 11).truncatingRemainder(dividingBy: Double(W) + 8)) - 8
+                let y = 6 + CGFloat(i) * 8, s = NSBezierPath(); s.move(to: NSPoint(x: x, y: y)); s.line(to: NSPoint(x: x + 6, y: y)); s.lineWidth = 0.7; s.stroke()
+            }
+        }
     }
 
     private func drawLines(_ t: CFTimeInterval) {

@@ -98,6 +98,9 @@ struct Config: Decodable {
     var messengers: Bool = false
     /// Pip brings your next Calendar meeting 10 min and 1 min before, with its join link. Asks for Calendar access.
     var meetings: Bool = false
+    /// Sonu dresses for the weather outside (muffler, rain, snow, wind, sun). Sends the Mac's
+    /// location, rounded to ~10 km, to open-meteo.com once an hour. Asks for Location access.
+    var weather: Bool = false
 
     var enabledPacks: Set<AppPack.Kind> { Set(packs.compactMap(AppPack.Kind.init(rawValue:))) }
 
@@ -122,7 +125,7 @@ struct Config: Decodable {
 
     // Let people omit keys they don't care about in config.json.
     private enum CodingKeys: String, CodingKey {
-        case skills, terminalBundleIDs, showUsage, staleMinutes, sleepMinutes, packs, everyday, controlStrip, claudeEverywhere, notify, notifyAfterSeconds, liveUsage, minimal, messengers, meetings
+        case skills, terminalBundleIDs, showUsage, staleMinutes, sleepMinutes, packs, everyday, controlStrip, claudeEverywhere, notify, notifyAfterSeconds, liveUsage, minimal, messengers, meetings, weather
     }
 
     init() {}
@@ -145,5 +148,6 @@ struct Config: Decodable {
         minimal = try c.decodeIfPresent(Bool.self, forKey: .minimal) ?? defaults.minimal
         messengers = try c.decodeIfPresent(Bool.self, forKey: .messengers) ?? defaults.messengers
         meetings = try c.decodeIfPresent(Bool.self, forKey: .meetings) ?? defaults.meetings
+        weather = try c.decodeIfPresent(Bool.self, forKey: .weather) ?? defaults.weather
     }
 }

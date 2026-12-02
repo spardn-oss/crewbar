@@ -49,6 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Messengers (config "messengers"): Dock badges going up bring a character with the news.
     private let dockBadges = DockBadges()
     private let meetings = Meetings()
+    private let weatherFeed = WeatherFeed()
     private var homeOpen = false
     /// You asked to see Claude over the current app's own bar (reset on app switch).
     private var claudeOverApp = false
@@ -98,6 +99,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if config.meetings {
             meetings.onSoon = { [weak self] n in self?.touchBarController.messenger.deliver(n) }
             meetings.start()
+        }
+        if config.weather {
+            weatherFeed.onUpdate = { [weak self] w in self?.stripClawd.weather = w }
+            weatherFeed.start()
         }
         // For recording demos: CREWBAR_MESSENGER_DEMO=1 brings a WhatsApp messenger every 20 s.
         if ProcessInfo.processInfo.environment["CREWBAR_MESSENGER_DEMO"] != nil {
