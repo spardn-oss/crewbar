@@ -214,6 +214,11 @@ bar), Dark (light/dark mode; macOS asks once to let CrewBar use System Events),
 **Hold: lock** (hold half a second, so a brush of the bar never locks the Mac) and
 Screen off. It closes by itself after 10 seconds.
 
+**Ignore a waiting prompt:** when Claude waits on you while you're in another app,
+the bar shows **Ignore** next to **Go to Claude**. Ignore gives the app its bar back
+until that session asks something new; the small Clawd keeps a "?", and tapping it
+shows the prompt again.
+
 **On the desktop** (Finder in front with no Finder window open) the whole crew
 lives on the bar, each at home: Kiki on her perch, Mochi asleep on a cushion,
 Benny reading under a tree, Clawd at a desk (typing while Claude works, napping
