@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://spardn-oss.github.io/crewbar/sitemap.xml
