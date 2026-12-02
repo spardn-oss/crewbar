@@ -143,12 +143,14 @@ final class CrewButton: NSView {
     // MARK: - Input
 
     override func touchesBegan(with event: NSEvent) {
+        TouchGate.saw(event)
         guard let t = event.touches(matching: .began, in: self).first else { return }
         press(at: t.location(in: self))
     }
+    override func touchesMoved(with event: NSEvent) { TouchGate.saw(event) }
     override func touchesEnded(with event: NSEvent) {
         let inside = event.touches(matching: .ended, in: self).first.map { bounds.contains($0.location(in: self)) } ?? false
-        release(fire: inside)
+        release(fire: inside && !TouchGate.blocked(event))   // part of a 2- or 3-finger swipe: not a tap
     }
     override func touchesCancelled(with event: NSEvent) { release(fire: false) }
     override func mouseDown(with event: NSEvent) { press(at: convert(event.locationInWindow, from: nil)) }
@@ -244,5 +246,22 @@ extension NSColor {
         guard s.count == 6, let v = UInt32(s, radix: 16) else { return nil }
         self.init(srgbRed: CGFloat((v >> 16) & 0xff) / 255, green: CGFloat((v >> 8) & 0xff) / 255,
                   blue: CGFloat(v & 0xff) / 255, alpha: 1)
+    }
+}
+
+/// Tells a tap from a multi-finger swipe across the bar. Views tap only when this says so.
+enum TouchGate {
+    private static var multiUntil: CFTimeInterval = 0
+    private static var swipeUntil: CFTimeInterval = 0
+    /// Any touch event: more than one finger down means a gesture, not a tap.
+    static func saw(_ e: NSEvent) {
+        if e.touches(matching: .touching, in: nil).count > 1 { multiUntil = CACurrentMediaTime() + 0.4 }
+    }
+    /// The bar's swipe recognizer is running.
+    static func swiping() { swipeUntil = CACurrentMediaTime() + 0.35 }
+    static func blocked(_ e: NSEvent) -> Bool {
+        saw(e)
+        let now = CACurrentMediaTime()
+        return now < multiUntil || now < swipeUntil || !e.touches(matching: .touching, in: nil).isEmpty
     }
 }

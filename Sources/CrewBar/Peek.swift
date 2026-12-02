@@ -68,7 +68,7 @@ final class PeekView: NSView {
         timer = t
     }
 
-    override func touchesEnded(with event: NSEvent) { onTap?() }
+    override func touchesEnded(with event: NSEvent) { if !TouchGate.blocked(event) { onTap?() } }
     override func mouseUp(with event: NSEvent) { onTap?() }
 
     /// Clawd climbs up from below the bar in 0.6 s.

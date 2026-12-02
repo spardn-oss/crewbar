@@ -105,7 +105,7 @@ final class LimitMeterView: NSView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     override var isFlipped: Bool { true }
-    override func touchesEnded(with event: NSEvent) { onTap?() }
+    override func touchesEnded(with event: NSEvent) { if !TouchGate.blocked(event) { onTap?() } }
     override func mouseUp(with event: NSEvent) { onTap?() }
 
     func update(_ w: PlanLimits.Window?, stale: Bool = false) {

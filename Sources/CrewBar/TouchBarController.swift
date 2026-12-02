@@ -775,6 +775,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
     private var swipeStep: CGFloat = 0
     /// One volume / brightness step (the system's own 1/16) per 14 pt of swipe.
     @objc private func swiped(_ g: NSPanGestureRecognizer) {
+        TouchGate.swiping()
         if g.state == .began { swipeStep = 0 }
         let x = g.translation(in: g.view).x
         while x - swipeStep >= 14 || swipeStep - x >= 14 {

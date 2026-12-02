@@ -151,7 +151,7 @@ final class WorkStripView: NSView {
 
     deinit { timer?.invalidate() }
 
-    override func touchesEnded(with event: NSEvent) { onTap?() }
+    override func touchesEnded(with event: NSEvent) { if !TouchGate.blocked(event) { onTap?() } }
     override func mouseUp(with event: NSEvent) { onTap?() }
 
     /// Tinted symbols are built once and reused: rebuilding them on every frame of
