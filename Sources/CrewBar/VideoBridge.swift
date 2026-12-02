@@ -10,7 +10,7 @@ import AppKit
 ///  3. Otherwise nil / false, and the dial falls back to the player's keys.
 /// One call at a time on a background queue; answers come back on the main thread.
 enum VideoBridge {
-    struct State { var time: Double; var duration: Double; var rate: Double; var paused = false; var fullScreen = false }
+    struct State { var time: Double; var duration: Double; var rate: Double; var paused = false; var fullScreen = false; var title: String? = nil }
 
     private static let queue = DispatchQueue(label: "dev.crewbar.video", qos: .userInitiated)
     static let chromium: Set<String> = ["com.google.Chrome", "com.brave.Browser", "com.microsoft.edgemac", "company.thebrowser.Browser"]
@@ -65,7 +65,8 @@ enum VideoBridge {
         let playing = d["playing"] as? Bool ?? false
         let rate = d["playbackRate"] as? Double ?? 0
         let time = d["elapsedTimeNow"] as? Double ?? d["elapsedTime"] as? Double ?? 0
-        return State(time: time, duration: duration, rate: playing && rate > 0 ? rate : 1, paused: !playing)
+        return State(time: time, duration: duration, rate: playing && rate > 0 ? rate : 1, paused: !playing,
+                     title: (d["title"] as? String).flatMap { $0.isEmpty ? nil : $0 })
     }
 
     /// Runs the helper with fixed arguments (our numbers and the front app's bundle id); its output, or nil.

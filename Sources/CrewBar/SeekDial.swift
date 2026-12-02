@@ -251,9 +251,20 @@ final class SeekDial: NSView {
             if let f = flashText, t < flashUntil { pill(f, strong: true) }
             return
         }
+        // With a video read: its title and time on the left, the wheel on the right. Without: wheel only.
+        let info = live && (video?.duration ?? 0) > 0 && now != nil
+        let left: CGFloat = info ? (bounds.width * 0.38).rounded() : 0
+        if info, let v = video, let cur = now {
+            let speed = abs(v.rate - 1) > 0.01 ? String(format: " · %g×", v.rate) : ""
+            text(v.title ?? (v.paused ? "Paused" : "Playing"), x: 7, y: 3, width: left - 10, size: 10, color: .white, weight: .semibold)
+            text(Self.clock(cur) + " / " + Self.clock(v.duration) + speed, x: 7, y: 16, width: left - 10, size: 9,
+                 color: target != nil ? Self.accent : NSColor(white: 0.62, alpha: 1), weight: .medium, mono: true)
+            NSColor(white: 0.2, alpha: 1).setFill()
+            NSRect(x: left - 1, y: 6, width: 1, height: bounds.height - 12).fill()
+        }
         // Ribs on a turning drum: full height at the notch, shrinking and fading to the edges.
-        let mid = bounds.midX, span = bounds.width / 2
-        var x = (off.truncatingRemainder(dividingBy: Self.rib) + Self.rib).truncatingRemainder(dividingBy: Self.rib)
+        let mid = left + (bounds.width - left) / 2, span = (bounds.width - left) / 2
+        var x = left + ((off.truncatingRemainder(dividingBy: Self.rib) + Self.rib).truncatingRemainder(dividingBy: Self.rib))
         while x < bounds.width {
             let c = min(1, abs(x - mid) / span)
             let h = 18 * (1 - c * 0.45), w = 2.2 * (1 - c * 0.5)
@@ -263,18 +274,24 @@ final class SeekDial: NSView {
         }
         Self.accent.setFill()
         NSBezierPath(roundedRect: NSRect(x: mid - 1.5, y: 5, width: 3, height: 22), xRadius: 1.5, yRadius: 1.5).fill()
-        // The real time and a progress line, when the video can be read.
-        if live, let v = video, v.duration > 0, let cur = now {
+        // How far into the video, along the bottom.
+        if info, let v = video, let cur = now {
             Self.accent.setFill()
             NSRect(x: 2, y: bounds.height - 3, width: (bounds.width - 4) * CGFloat(min(1, cur / v.duration)), height: 2).fill()
-            let speed = abs(v.rate - 1) > 0.01 ? String(format: "  %g×", v.rate) : ""
-            pill(Self.clock(cur) + " / " + Self.clock(v.duration) + speed, strong: target != nil)
         }
         if let f = flashText, t < flashUntil { pill(f, strong: true) }
         else if video == nil, total != 0, t < labelUntil {
             pill((total > 0 ? "+" : "−") + "\(abs(total)) s", strong: true)
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.05) { [weak self] in self?.needsDisplay = true }
         }
+    }
+
+    /// One line of text, cut with "…" to fit `width`.
+    private func text(_ s: String, x: CGFloat, y: CGFloat, width: CGFloat, size: CGFloat, color: NSColor, weight: NSFont.Weight, mono: Bool = false) {
+        let p = NSMutableParagraphStyle(); p.lineBreakMode = .byTruncatingTail
+        let font = mono ? NSFont.monospacedDigitSystemFont(ofSize: size, weight: weight) : NSFont.systemFont(ofSize: size, weight: weight)
+        NSAttributedString(string: s, attributes: [.font: font, .foregroundColor: color, .paragraphStyle: p])
+            .draw(with: NSRect(x: x, y: y, width: max(0, width), height: size + 4), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
     }
 
     private func pill(_ s: String, strong: Bool) {
