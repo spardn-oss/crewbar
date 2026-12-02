@@ -103,6 +103,10 @@ enum SelfTest {
         precondition(AppPack.excel.page2?.count == 13 && AppPack.excel.buttons.first?.action == .flip)
         precondition(SeekDial.clock(760) == "12:40" && SeekDial.clock(3725) == "1:02:05" && SeekDial.clock(-3) == "0:00")
         precondition(VideoBridge.supports("com.google.Chrome") && VideoBridge.supports("com.apple.QuickTimePlayerX") && !VideoBridge.supports("org.videolan.vlc"))
+        precondition(SeekDial.showName(nowPlaying: "Netflix", page: "Stranger Things | Netflix - Google Chrome") == "Stranger Things")
+        precondition(SeekDial.showName(nowPlaying: "Lofi beats", page: "x") == "Lofi beats")
+        precondition(SeekDial.showName(nowPlaying: "", page: "(3) Big Talk - YouTube - Google Chrome") == "Big Talk")
+        precondition(SeekDial.showName(nowPlaying: "Netflix", page: "Netflix") == "Netflix")
         // Every built-in shortcut parses; junk doesn't.
         let packs = [AppPack.excel, AppPack.outlook, AppPack.whatsapp, AppPack.teams, AppPack.settings, AppPack.instagram, AppPack.sheets, AppPack.gmail, AppPack.auto(name: "x", browser: true, logo: nil), AppPack.auto(name: "x", browser: false, logo: nil), netflix, yt, AppPack.video(name: "VLC", native: true)]
         for pack in packs { for b in pack.buttons + (pack.page2 ?? []) {

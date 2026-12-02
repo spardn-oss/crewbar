@@ -24,6 +24,23 @@ final class SeekDial: NSView {
     private var poll: Timer?
     /// The video's state as read (paused, full screen): the bar's play and full-screen buttons follow it.
     var onState: ((VideoBridge.State) -> Void)?
+    /// The front browser tab's title, for when the player tells macOS only its own name ("Netflix").
+    var pageTitle: () -> String? = { nil }
+
+    /// The best name for what's playing: the player's own title, unless that's just the site's
+    /// name; then the tab title without the browser and site names.
+    static func showName(nowPlaying: String?, page: String?) -> String? {
+        let sites = ["Netflix", "YouTube", "Prime Video", "Disney+ Hotstar", "Hotstar", "JioCinema", "SonyLIV", "ZEE5", "Disney+"]
+        if let n = nowPlaying, !n.isEmpty, !sites.contains(n) { return n }
+        var p = page ?? ""
+        for mark in [" - Google Chrome", " - Brave", " - Microsoft Edge", " — Mozilla Firefox", " - Mozilla Firefox", " - Opera", " - Audio playing", " – Audio playing"] {
+            if let r = p.range(of: mark, options: .backwards) { p = String(p[..<r.lowerBound]) }
+        }
+        for site in sites { for sep in [" | ", " - ", " – ", " · "] where p.hasSuffix(sep + site) { p = String(p.dropLast(sep.count + site.count)) } }
+        p = p.trimmingCharacters(in: .whitespaces)
+        if p.hasPrefix("("), let close = p.firstIndex(of: ")") { p = String(p[p.index(after: close)...]).trimmingCharacters(in: .whitespaces) }   // "(3) Title"
+        return p.isEmpty || sites.contains(p) ? (nowPlaying?.isEmpty == false ? nowPlaying : nil) : p
+    }
     /// Read again shortly (after play/pause or full screen was pressed).
     func refreshSoon() { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.refresh() } }
     private var videoApp = ""                   // the app the last read came from
@@ -256,7 +273,7 @@ final class SeekDial: NSView {
         let left: CGFloat = info ? (bounds.width * 0.38).rounded() : 0
         if info, let v = video, let cur = now {
             let speed = abs(v.rate - 1) > 0.01 ? String(format: " · %g×", v.rate) : ""
-            text(v.title ?? (v.paused ? "Paused" : "Playing"), x: 7, y: 3, width: left - 10, size: 10, color: .white, weight: .semibold)
+            text(Self.showName(nowPlaying: v.title, page: pageTitle()) ?? (v.paused ? "Paused" : "Playing"), x: 7, y: 3, width: left - 10, size: 10, color: .white, weight: .semibold)
             text(Self.clock(cur) + " / " + Self.clock(v.duration) + speed, x: 7, y: 16, width: left - 10, size: 9,
                  color: target != nil ? Self.accent : NSColor(white: 0.62, alpha: 1), weight: .medium, mono: true)
             NSColor(white: 0.2, alpha: 1).setFill()

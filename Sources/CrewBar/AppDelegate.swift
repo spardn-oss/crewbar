@@ -221,6 +221,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         homeOpen = false
         claudeOverApp = false
         browserTitle = nil
+        touchBarController.pageTitle = nil
         siteHost = nil; siteLogo = nil
         titleTimer?.invalidate(); titleTimer = nil
         if terminalInFront { lastTerminal = NSWorkspace.shared.frontmostApplication }
@@ -229,6 +230,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if AppPack.browsers.contains(frontBundleID),
            !config.enabledPacks.isDisjoint(with: [.video, .instagram, .sheets, .gmail, .auto]) {
             browserTitle = Self.focusedWindowTitle()
+            touchBarController.pageTitle = browserTitle
             lookUpSite()
             titleTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
                 guard let self = self else { return }

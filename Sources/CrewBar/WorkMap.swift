@@ -179,8 +179,10 @@ final class WorkStripView: NSView {
             let x = 4 + CGFloat(k) * Self.cell
             let state = log.state(of: station, now: now)
             let color: NSColor = state == .running ? amber : state == .failed ? failRed : state == .done ? gold : idleGrey
-            if state == .running {
-                amber.withAlphaComponent(0.12 + 0.1 * (sin(glowPhase) + 1) / 2).setFill()
+            // Running glows brightest; every station used this turn (gold) glows softly too.
+            if state == .running || state == .done {
+                let breathe = (sin(glowPhase + CGFloat(k)) + 1) / 2
+                (state == .running ? amber.withAlphaComponent(0.12 + 0.1 * breathe) : gold.withAlphaComponent(0.07 + 0.04 * breathe)).setFill()
                 NSBezierPath(roundedRect: NSRect(x: x, y: 2, width: Self.cell - 1, height: 26), xRadius: 5, yRadius: 5).fill()
             }
             if let img = Self.icon(station, color) {

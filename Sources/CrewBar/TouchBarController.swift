@@ -101,6 +101,8 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
     var onUsageOpened: (() -> Void)?
     private var packButtons: [NSView] = []
     private weak var hostWidth: NSLayoutConstraint?
+    /// The front browser tab's title (set by the app), for the seek dial's show name.
+    var pageTitle: String?
     /// The video bar: Mochi and her popcorn need only a slim slot, so the row (the seek dial) gets the rest.
     private func slimFor(_ c: Content) {
         let on: Bool = { if case .everyday(let e) = c, e.pack?.kind == .video { return true }; return false }()
@@ -263,7 +265,8 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
             if let pack = e.pack {
                 fillPackRow(pack, alert: e.claudeAlert)
                 peek.isHidden = e.claude == nil
-                if let look = e.claude { peek.update(name: e.claudeName ?? "Claude", mood: look.mood, hard: look.hard) }
+                if let look = e.claude { peek.update(name: e.claudeName ?? "Claude", mood: look.mood, hard: look.hard,
+                                                     usage: e.limits.current().fiveHour?.used) }
                 fitPackRow()
             }
             terminalButton.glowing = e.claudeAlert != nil
@@ -542,6 +545,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
             packButtons = (packFlipped ? pack.page2 ?? pack.buttons : pack.buttons).map { spec -> NSView in
                 if case let .seek(back, fwd, secs) = spec.action {
                     let d = SeekDial(back: back, fwd: fwd, secs: secs)
+                    d.pageTitle = { [weak self] in self?.pageTitle }
                     // Play shows ▶ when paused, ⏸ when playing; full screen shows "exit" when it is.
                     d.onState = { [weak self] s in
                         guard let self = self else { return }

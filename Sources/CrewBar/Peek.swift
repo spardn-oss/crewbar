@@ -6,7 +6,7 @@ final class PeekView: NSView {
     var onTap: (() -> Void)?
     private var shownAt = CACurrentMediaTime()
     private var timer: Timer?
-    static let width: CGFloat = 70   // compact: the app's buttons get the room
+    static let width: CGFloat = 84   // compact: Clawd plus a slim column for the dot and the usage
     static let clawdWidth: CGFloat = 66
     /// The real Clawd, so the peek acts out every mood (beam, punches, magnifier, wand, mini Clawds).
     private let clawd = ClawdView(frame: NSRect(x: 0, y: 0, width: PeekView.clawdWidth, height: 30))
@@ -30,7 +30,10 @@ final class PeekView: NSView {
         didSet { if oldValue && !isHidden { shownAt = CACurrentMediaTime() } }   // climb up again each time
     }
 
-    func update(name: String, mood: ClawdView.Mood, hard: Bool) {
+    /// The 5-hour usage under the working Clawd ("62%"), coloured like the meters.
+    private var usage: Double?
+    func update(name: String, mood: ClawdView.Mood, hard: Bool, usage: Double? = nil) {
+        if usage != self.usage { self.usage = usage; needsDisplay = true }
         clawd.mood = mood
         clawd.workingHard = hard
     }
@@ -64,5 +67,10 @@ final class PeekView: NSView {
         // Claude is working: a small orange dot in the corner.
         NSColor(srgbRed: 0.95, green: 0.65, blue: 0.36, alpha: 1).setFill()
         NSBezierPath(ovalIn: NSRect(x: 1, y: 2, width: 5, height: 5)).fill()
+        if let u = usage {
+            let a = NSAttributedString(string: "\(Int(u.rounded()))%", attributes: [
+                .font: NSFont.monospacedDigitSystemFont(ofSize: 8.5, weight: .bold), .foregroundColor: PlanLimits.color(u)])
+            a.draw(at: NSPoint(x: 1, y: bounds.height - a.size().height))
+        }
     }
 }
