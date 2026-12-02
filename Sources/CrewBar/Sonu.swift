@@ -6,6 +6,8 @@ import AppKit
 /// sleeps at the limit, drowsy on low battery, ⚡ charging, blush and hop when a job is done,
 /// drifts when idle, moon at night.
 /// Calm on purpose: slow breathing, rare blinks, a yawn, stretch or look-around every few minutes.
+/// Big glossy eyes under sleepy lids (wide with sparkles on a tap), a soft tint by mood, a slow
+/// colour shimmer on his curl, a small hop when his value changes.
 /// With config "weather": a muffler when cold, snow, rain, wind streaks, or sweat and sun when hot.
 /// Gestures: tap (giggles, next value), double tap (a surprised spin, then onTap), hold (cuddles,
 /// then onLongPress), drag sideways (floats along, drifts back). Touch rules: docs/TOUCH.md.
@@ -37,6 +39,22 @@ final class SonuView: NSView {
     private var lastTap: CFTimeInterval = 0, startX: CGFloat = 0, dragX: CGFloat = 0, dragging = false, held = false
     private var look: CGFloat = 0, lookUntil: CFTimeInterval = 0, blinkAt: CFTimeInterval = 0
     private var idleAt = CACurrentMediaTime() + 90   // next yawn / stretch / look-around
+    /// His colour now (r, g, b), easing toward the mood's tint; a hop starts when the shown value changes.
+    private var tint: (CGFloat, CGFloat, CGFloat) = (0.74, 0.81, 0.93), hopAt: CFTimeInterval = 0, shownText = ""
+    private var felt: NSColor { NSColor(srgbRed: tint.0, green: tint.1, blue: tint.2, alpha: 1) }
+    private var shade: NSColor { NSColor(srgbRed: tint.0 * 0.72, green: tint.1 * 0.72, blue: tint.2 * 0.74, alpha: 1) }
+    /// The mood's soft tint: cool blue calm, peach done, pink on a tap, amber worried, lavender asleep.
+    static func tint(_ m: String) -> (CGFloat, CGFloat, CGFloat) {
+        switch m {
+        case "done": return (1.0, 0.83, 0.72)
+        case "tickle", "cuddle", "spin": return (1.0, 0.78, 0.85)
+        case "warn": return (0.98, 0.84, 0.6)
+        case "night", "drift", "limit": return (0.8, 0.77, 0.95)
+        case "charge": return (0.98, 0.9, 0.68)
+        case "low": return (0.77, 0.78, 0.81)
+        default: return (0.74, 0.81, 0.93)
+        }
+    }
 
     // The Control Strip caps an item at ~58 pt (measured on the bar): Sonu plus one short value.
     static let petWidth: CGFloat = 25, textWidth: CGFloat = 33
@@ -126,8 +144,6 @@ final class SonuView: NSView {
     // MARK: Drawing (design space 240 × 300, scaled into the strip)
 
     private static let ink = NSColor(srgbRed: 0.14, green: 0.15, blue: 0.18, alpha: 1)
-    private static let felt = NSColor(srgbRed: 0.78, green: 0.79, blue: 0.82, alpha: 1)
-    private static let shade = NSColor(srgbRed: 0.55, green: 0.57, blue: 0.61, alpha: 1)
 
     override func draw(_ dirtyRect: NSRect) {
         let t = CACurrentMediaTime(), m = shownMood
@@ -136,11 +152,17 @@ final class SonuView: NSView {
         let blink = t > blinkAt && t < blinkAt + 0.18
         if t > blinkAt + 0.18 { blinkAt = t + 4 + Double.random(in: 0...5) }
         if !dragging { dragX *= 0.85 }
+        let goal = Self.tint(m)   // ease into the mood's colour over ~1 s
+        tint = (tint.0 + (goal.0 - tint.0) * 0.08, tint.1 + (goal.1 - tint.1) * 0.08, tint.2 + (goal.2 - tint.2) * 0.08)
+        if let l = lines.isEmpty ? nil : lines[min(shownLine, lines.count - 1)], l.0 + l.1 != shownText {
+            if !shownText.isEmpty { hopAt = t }   // a new value: a little hop
+            shownText = l.0 + l.1
+        }
 
         // Glow behind him (pulses when working or charging; dim at the limit or on low battery).
         // A faint haze behind him (not a disc): brighter when working or charging, dim at the limit.
         let glow: CGFloat = m == "limit" || m == "low" ? 0.03 : m == "work" || m == "charge" ? 0.10 + 0.06 * CGFloat(sin(t * 1.6)) : 0.05 + 0.02 * CGFloat(sin(t * 0.8))
-        if let g = NSGradient(colors: [NSColor(srgbRed: 0.82, green: 0.89, blue: 1, alpha: glow), NSColor(srgbRed: 0.82, green: 0.89, blue: 1, alpha: 0)]) {
+        if let g = NSGradient(colors: [felt.withAlphaComponent(glow * 1.6), felt.withAlphaComponent(0)]) {
             g.draw(in: NSBezierPath(ovalIn: NSRect(x: 0, y: 1, width: Self.petWidth, height: bounds.height - 2)), relativeCenterPosition: .zero)   // round, no edges
         }
         if let w = weather { drawWeatherBehind(w, t: t) }
@@ -152,7 +174,9 @@ final class SonuView: NSView {
         if m == "done" { lift = -abs(sin(t * 4)) * 18 }
         if m == "stretch" { let s = sin(min(1, (3 - (reactUntil - t)) / 3) * .pi); sx = 1 - 0.07 * s; lift = -6 * s }
         if m == "yawn" { sx = 1 + 0.03 * sin(min(1, (3 - (reactUntil - t)) / 3) * .pi) }
-        if m == "tickle" { rot = sin(t * 28) * 4 }
+        if m == "tickle" { rot = sin(t * 16) * 8 * max(0, reactUntil - t) / 0.9 }   // a happy wiggle that settles
+        let hop = (t - hopAt) / 0.45
+        if hop >= 0 && hop < 1 { lift -= sin(hop * .pi) * 16 }
         if m == "spin" { rot = (1 - (reactUntil - t) / 0.9) * 360 }
         if m == "drift" || m == "night" { rot = -80; lift = -58 + sin(t * 1.1) * 6 }
         let tr = NSAffineTransform()
@@ -171,8 +195,9 @@ final class SonuView: NSView {
     private func drawSonu(_ m: String, t: Double, blink: Bool) {
         let A = CastArt.self
         let line = { (p: NSBezierPath, w: CGFloat) in p.lineWidth = w; Self.ink.setStroke(); p.stroke() }
+        let felt = self.felt
         // feet
-        for x in [98.0, 142.0] as [CGFloat] { let f = A.oval(x, 276, 15, 12); Self.shade.setFill(); f.fill(); line(f, 3) }
+        for x in [98.0, 142.0] as [CGFloat] { let f = A.oval(x, 276, 15, 12); shade.setFill(); f.fill(); line(f, 3) }
         // arms (raised when happy, hugging when cuddled)
         let up = m == "done" || m == "tickle" || m == "stretch"
         for (i, side) in [(0, -1.0), (1, 1.0)] {
@@ -181,7 +206,7 @@ final class SonuView: NSView {
             let p = A.oval(base.x + CGFloat(side) * 8, 228, 11, 17)
             var at = AffineTransform(translationByX: base.x, byY: base.y); at.rotate(byDegrees: a); at.translate(x: -base.x, y: -base.y)
             p.transform(using: at)
-            Self.felt.setFill(); p.fill(); line(p, 3)
+            felt.setFill(); p.fill(); line(p, 3)
         }
         // body: a teardrop
         let b = NSBezierPath()
@@ -190,7 +215,7 @@ final class SonuView: NSView {
         b.curve(to: A.pt(120, 280), controlPoint1: A.pt(196, 256), controlPoint2: A.pt(162, 280))
         b.curve(to: A.pt(44, 212), controlPoint1: A.pt(78, 280), controlPoint2: A.pt(44, 256))
         b.curve(to: A.pt(120, 56), controlPoint1: A.pt(44, 150), controlPoint2: A.pt(112, 96))
-        Self.felt.setFill(); b.fill()
+        felt.setFill(); b.fill()
         NSColor(white: 1, alpha: 0.22).setFill(); A.oval(98, 190, 34, 44).fill()        // soft light
         NSColor(white: 0, alpha: 0.10).setFill(); A.oval(150, 238, 40, 34).fill()       // soft shadow
         line(b, 3)
@@ -205,16 +230,19 @@ final class SonuView: NSView {
         c.curve(to: A.pt(140, 34), controlPoint1: A.pt(144, 53), controlPoint2: A.pt(134, 44))
         var ct = AffineTransform(translationByX: 120, byY: 60); ct.rotate(byDegrees: CGFloat(sway)); ct.translate(x: -120, y: -60)
         c.transform(using: ct)
-        c.lineWidth = 14; c.lineCapStyle = .round; Self.felt.setStroke(); c.stroke()
+        // a slow colour shimmer runs through the curl (one hue cycle in ~30 s)
+        let glint = NSColor(hue: CGFloat((t / 30).truncatingRemainder(dividingBy: 1)), saturation: 0.45, brightness: 1, alpha: 1)
+        c.lineWidth = 14; c.lineCapStyle = .round; (felt.blended(withFraction: 0.4, of: glint) ?? felt).setStroke(); c.stroke()
         // face
         let surprised = m == "ask" || m == "spin"
         let shut = blink || m == "limit" || m == "cuddle" || m == "drift" || m == "night" || m == "yawn" || m == "stretch"
-        let happy = m == "done" || m == "tickle"
+        let happy = m == "done", wide = m == "tickle"   // a tap opens his sleepy eyes wide, with sparkles
         let drowsy = m == "low"
-        let fx = CGFloat(m == "drift" || m == "night" || m == "limit" ? 0 : look), fy: CGFloat = m == "think" ? -6 : 0
-        if happy || m == "cuddle" || surprised {
+        let fx = CGFloat(m == "drift" || m == "night" || m == "limit" ? 0 : look) + dragX * 0.5   // eyes lead a drag
+        let fy: CGFloat = m == "think" ? -6 : 0
+        if happy || wide || m == "cuddle" || surprised {
             NSColor(srgbRed: 1, green: 0.56, blue: 0.64, alpha: surprised ? 0.35 : 0.55).setFill()
-            A.oval(84 + fx, 214, 16, 8).fill(); A.oval(156 + fx, 214, 16, 8).fill()
+            A.oval(80 + fx, 226, 14, 7).fill(); A.oval(160 + fx, 226, 14, 7).fill()
         }
         for cx in [91.0, 149.0] as [CGFloat] {
             let x = cx + fx, y = 198 + fy
@@ -226,14 +254,11 @@ final class SonuView: NSView {
                 p.curve(to: A.pt(x + 12, y + (happy ? 2 : 1)), controlPoint1: A.pt(x, y + (happy ? -9 : 5)), controlPoint2: A.pt(x, y + (happy ? -9 : 5)))
                 p.lineCapStyle = .round; line(p, 3)
             } else {
-                // half-lidded: an iris under a heavy lid
-                Self.ink.setFill(); A.oval(x, y + (drowsy ? 2 : 1), 10, drowsy ? 3 : 5).fill()
-                let lid = NSBezierPath(); lid.move(to: A.pt(x - 13, y - 1)); lid.curve(to: A.pt(x + 13, y - 1), controlPoint1: A.pt(x, y - 7), controlPoint2: A.pt(x, y - 7))
-                lid.lineCapStyle = .round; line(lid, 3)
+                drawEye(x: x, y: y, open: wide ? 1 : drowsy ? 0.3 : m == "warn" ? 0.72 : 0.64, sparkle: wide, t: t, felt: felt)
             }
             // brows (worried when usage is high)
             let brow = NSBezierPath(); let worry = m == "warn"
-            brow.move(to: A.pt(x - 12, y - 12 + (worry && cx > 120 ? -3 : 0))); brow.line(to: A.pt(x + 12, y - 12 + (worry && cx < 120 ? -3 : 0)))
+            brow.move(to: A.pt(x - 12, y - 20 + (worry && cx > 120 ? -3 : 0))); brow.line(to: A.pt(x + 12, y - 20 + (worry && cx < 120 ? -3 : 0)))
             brow.lineCapStyle = .round; brow.lineWidth = 2.4; NSColor(white: 0.36, alpha: 1).setStroke(); brow.stroke()
         }
         if surprised { Self.ink.setFill(); A.oval(120 + fx, 218, 4.5, 5.5).fill() }
@@ -242,7 +267,7 @@ final class SonuView: NSView {
             let mo = A.oval(120, 220, 7, 3 + 8 * CGFloat(o)); NSColor(srgbRed: 0.45, green: 0.2, blue: 0.25, alpha: 1).setFill(); mo.fill(); line(mo, 2.4)
         }
         else {
-            let mo = NSBezierPath(); mo.move(to: A.pt(112 + fx, 214)); mo.curve(to: A.pt(128 + fx, 214), controlPoint1: A.pt(120 + fx, happy ? 224 : m == "warn" ? 210 : 219), controlPoint2: A.pt(120 + fx, happy ? 224 : m == "warn" ? 210 : 219))
+            let mo = NSBezierPath(); mo.move(to: A.pt(112 + fx, 214)); mo.curve(to: A.pt(128 + fx, 214), controlPoint1: A.pt(120 + fx, happy || wide ? 224 : m == "warn" ? 210 : 219), controlPoint2: A.pt(120 + fx, happy || wide ? 224 : m == "warn" ? 210 : 219))
             mo.lineCapStyle = .round; line(mo, 3)
         }
         // signs
@@ -253,8 +278,38 @@ final class SonuView: NSView {
         if m == "think" { sign("?", 158, 0, NSColor(srgbRed: 0.62, green: 0.75, blue: 1, alpha: 0.9)) }
         if m == "limit" || m == "cuddle" || m == "night" { sign("z", 168, 70 - CGFloat((t * 14).truncatingRemainder(dividingBy: 22)), NSColor(white: 0.78, alpha: 0.9), 34) }
         if m == "warn" || weather?.hot == true { NSColor(srgbRed: 0.5, green: 0.82, blue: 1, alpha: 0.9).setFill(); A.oval(186, 150 + CGFloat((t * 16).truncatingRemainder(dividingBy: 26)), 6, 7).fill() }
+        if m == "done" || wide { star(m == "done" ? 70 : 196, 150 - CGFloat(sin(t * 3)) * 6, 16 + 4 * CGFloat(sin(t * 5))) }
         if m == "done" || m == "cuddle" { sign("♥", 166, 96 - CGFloat((t * 12).truncatingRemainder(dividingBy: 24)), NSColor(srgbRed: 1, green: 0.42, blue: 0.54, alpha: 0.9), 34) }
         if m == "charge" { sign("⚡", 168, 130, NSColor(srgbRed: 1, green: 0.84, blue: 0.04, alpha: CGFloat(0.6 + 0.4 * sin(t * 5))), 34) }
+    }
+
+    /// A big glossy kawaii eye: dark iris that deepens to navy, one big and one small catchlight,
+    /// a soft shine on the lower rim, and his sleepy lid over the top (`open`: 1 = wide awake).
+    private func drawEye(x: CGFloat, y: CGFloat, open: CGFloat, sparkle: Bool, t: Double, felt: NSColor) {
+        let A = CastArt.self, rx: CGFloat = 12, ry: CGFloat = 15, cy = y + 2
+        let iris = A.oval(x, cy, rx, ry)
+        NSGradient(starting: Self.ink, ending: NSColor(srgbRed: 0.22, green: 0.27, blue: 0.52, alpha: 1))?.draw(in: iris, angle: -90)
+        NSColor(white: 1, alpha: 0.35).setFill(); A.oval(x + 1, cy + 9, 6.5, 2.6).fill()   // lower shine
+        let edge = cy - ry + 2 * ry * (1 - open)   // where the lid ends
+        let twinkle: CGFloat = sparkle || (t.truncatingRemainder(dividingBy: 9)) < 0.5 ? 1.25 : 1
+        NSColor.white.setFill()
+        A.oval(x - 4, max(cy - 6, edge + 5), 4.6 * twinkle, 4.6 * twinkle).fill()          // big catchlight
+        A.oval(x + 5, cy + 6, 2.2, 2.2).fill()                                              // small catchlight
+        guard open < 1 else { return }
+        let lid = NSBezierPath()
+        lid.move(to: A.pt(x - rx - 3, cy - ry - 3)); lid.line(to: A.pt(x + rx + 3, cy - ry - 3)); lid.line(to: A.pt(x + rx + 3, edge))
+        lid.curve(to: A.pt(x - rx - 3, edge), controlPoint1: A.pt(x + 4, edge + 4), controlPoint2: A.pt(x - 4, edge + 4))
+        lid.close(); felt.setFill(); lid.fill()
+        let rim = NSBezierPath(); rim.move(to: A.pt(x - rx - 1, edge)); rim.curve(to: A.pt(x + rx + 1, edge), controlPoint1: A.pt(x - 4, edge + 4), controlPoint2: A.pt(x + 4, edge + 4))
+        rim.lineWidth = 3; rim.lineCapStyle = .round; Self.ink.setStroke(); rim.stroke()
+    }
+
+    /// A small four-point sparkle.
+    private func star(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) {
+        let p = NSBezierPath(); let q = r * 0.28
+        p.move(to: NSPoint(x: x, y: y - r)); p.line(to: NSPoint(x: x + q, y: y - q)); p.line(to: NSPoint(x: x + r, y: y)); p.line(to: NSPoint(x: x + q, y: y + q))
+        p.line(to: NSPoint(x: x, y: y + r)); p.line(to: NSPoint(x: x - q, y: y + q)); p.line(to: NSPoint(x: x - r, y: y)); p.line(to: NSPoint(x: x - q, y: y - q)); p.close()
+        NSColor(srgbRed: 1, green: 0.93, blue: 0.55, alpha: 0.95).setFill(); p.fill()
     }
 
     /// A little knitted muffler round his neck: two colours, the end flutters (more in the wind).

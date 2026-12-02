@@ -393,8 +393,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Control Strip
 
-    /// What Sonu says, in turns, one short value each (the strip is narrow): usage, time left, week, battery.
-    static func sonuLines(_ l: PlanLimits, _ c: Conditions, stale: Bool, now: Date) -> [(String, String, NSColor)] {
+    /// What Sonu says, in turns, one short value each (the strip is narrow): usage, time left, week.
+    /// At most 5 lines in all; battery stays in his mood (drowsy, ⚡), not in the rotation.
+    static func sonuLines(_ l: PlanLimits, stale: Bool, now: Date) -> [(String, String, NSColor)] {
         var out: [(String, String, NSColor)] = []
         if let w = l.fiveHour {
             out.append(("\(Int(w.used.rounded()))%", "5h", stale ? NSColor(white: 0.55, alpha: 1) : PlanLimits.color(w.used)))
@@ -402,7 +403,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             out.append((m >= 60 ? "\(m / 60)h\(String(format: "%02d", m % 60))" : "\(m)m", w.used >= 100 ? "to reset" : "left", .white))
         }
         if let w = l.weekly { out.append(("\(Int(w.used.rounded()))%", "week", PlanLimits.color(w.used))) }
-        if let b = c.battery { out.append(("\(b)%", c.onPower ? "charging" : "battery", b <= Everyday.lowBattery && !c.onPower ? NSColor(srgbRed: 0.89, green: 0.29, blue: 0.29, alpha: 1) : .white)) }
         return out
     }
 
@@ -458,7 +458,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         stripClawd.mood = Everyday.mood(base: claudeBusy, conditions, now: now)
         let liveNow = planLimits.current(at: now)
         stripClawd.usage = liveNow.fiveHour?.used
-        stripClawd.lines = Self.sonuLines(liveNow, conditions, stale: liveNow.isStale(at: now), now: now)
+        stripClawd.lines = Self.sonuLines(liveNow, stale: liveNow.isStale(at: now), now: now)
 
         let limits = planLimits.current(at: now)
 

@@ -502,8 +502,11 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         goButton.onTap = { [weak self] in self?.onOpenTerminal?() }
         ignoreButton.onTap = { [weak self] in self?.onIgnorePrompt?() }
         for v in [askNow, ignoreButton, goButton] as [NSView] { askRow.addArrangedSubview(v) }
+        // .fill + hugging buttons: the name takes the rest, the buttons stay at the right edge. In gravity
+        // mode only a priority-250 hug held them there, so with an empty name the row could pack left.
+        askRow.distribution = .fill
         // The prompt text gives way first; the two buttons keep their full width.
-        for b in [ignoreButton, goButton] { b.setContentCompressionResistancePriority(.required, for: .horizontal) }
+        for b in [ignoreButton, goButton] { b.setContentCompressionResistancePriority(.required, for: .horizontal); b.setContentHuggingPriority(.required, for: .horizontal) }
 
         questionLabel.font = .systemFont(ofSize: 12, weight: .medium)
         questionLabel.textColor = .white

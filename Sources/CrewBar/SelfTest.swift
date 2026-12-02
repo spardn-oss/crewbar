@@ -107,9 +107,9 @@ enum SelfTest {
         precondition(SeekDial.showName(nowPlaying: "Lofi beats", page: "x") == "Lofi beats")
         precondition(SeekDial.showName(nowPlaying: "", page: "(3) Big Talk - YouTube - Google Chrome") == "Big Talk")
         precondition(SeekDial.showName(nowPlaying: "Netflix", page: "Netflix") == nil, "only the site's name: show the time left instead")
-        let sonuL = AppDelegate.sonuLines(PlanLimits(fiveHour: .init(used: 71, resetsAt: Date().addingTimeInterval(3700)), weekly: nil, updatedAt: Date()),
-                                       Conditions(battery: 12), stale: false, now: Date())
-        precondition(sonuL.first?.0 == "71%" && sonuL.first?.1 == "5h" && sonuL[1].1 == "left" && sonuL.last?.1 == "battery", "Sonu's lines")
+        let sonuL = AppDelegate.sonuLines(PlanLimits(fiveHour: .init(used: 71, resetsAt: Date().addingTimeInterval(3700)), weekly: .init(used: 40, resetsAt: Date()), updatedAt: Date()),
+                                       stale: false, now: Date())
+        precondition(sonuL.map { $0.1 } == ["5h", "left", "week"] && sonuL.first?.0 == "71%", "Sonu's lines: usage, time left, week (no battery)")
         // Weather codes and open-meteo's reply → Sonu's outfit.
         precondition(WeatherNow.isSnow(code: 71) && WeatherNow.isSnow(code: 86) && !WeatherNow.isSnow(code: 61) && !WeatherNow.isSnow(code: 0))
         precondition(WeatherNow.isRain(code: 51) && WeatherNow.isRain(code: 67) && WeatherNow.isRain(code: 82) && !WeatherNow.isRain(code: 3) && !WeatherNow.isRain(code: 95))
