@@ -18,12 +18,20 @@ final class SonuView: NSView {
     var usage: Double?
     /// The weather outside (nil: off or offline, nothing drawn).
     var weather: WeatherNow?
-    /// How long one value stays before the next.
-    static let lineSeconds: CFTimeInterval = 600
+    /// Normally Sonu shows the first line (usage). Every 10 minutes, or on a tap, he shows one of
+    /// the others for 10 s, then goes back.
+    static let lineSeconds: CFTimeInterval = 600, peekSeconds: CFTimeInterval = 10
     /// The rotating lines: (top, bottom, colour of the top line).
     var lines: [(String, String, NSColor)] = [] { didSet { if lines.count != oldValue.count { idx = 0 } } }
 
-    private var idx = 0, lineAt = CACurrentMediaTime()
+    private var idx = 0, lineAt = CACurrentMediaTime(), extraUntil: CFTimeInterval = 0, wasExtra = false
+    /// Which line is on show now: an extra one for its 10 s, else the first.
+    private var shownLine: Int { lines.count > 1 && CACurrentMediaTime() < extraUntil ? 1 + idx % (lines.count - 1) : 0 }
+    private func peekNext(_ now: CFTimeInterval) {
+        guard lines.count > 1 else { return }
+        if wasExtra || now >= extraUntil { idx += now < extraUntil ? 1 : 0 }
+        extraUntil = now + Self.peekSeconds; lineAt = now; wasExtra = true
+    }
     private var timer: Timer?, holdTimer: Timer?
     private var react: String?, reactUntil: CFTimeInterval = 0
     private var lastTap: CFTimeInterval = 0, startX: CGFloat = 0, dragX: CGFloat = 0, dragging = false, held = false
@@ -46,7 +54,8 @@ final class SonuView: NSView {
         timer = Timer.duringTouches(1.0 / 12, repeats: true) { [weak self] _ in
             guard let self = self, !self.isHiddenOrHasHiddenAncestor else { return }
             let now = CACurrentMediaTime()
-            if now - self.lineAt > Self.lineSeconds { self.idx += 1; self.lineAt = now }
+            if now - self.lineAt > Self.lineSeconds { self.idx += 1; self.peekNext(now) }
+            if self.wasExtra && now >= self.extraUntil { self.wasExtra = false; self.lineAt = now }   // back to usage, with a fade
             if now > self.idleAt {   // a small action every 2–5 minutes, only when nothing else is going on
                 if self.shownMood == "calm" { self.act(["yawn", "stretch", "peek"].randomElement()!, 3) }
                 self.idleAt = now + Double.random(in: 120...300)
@@ -85,11 +94,11 @@ final class SonuView: NSView {
         guard !blocked, !held, !dragging else { return }
         let now = CACurrentMediaTime()
         if now - lastTap < 0.32 {   // double tap: undo the first tap's value step, spin, open the home bar
-            idx = max(0, idx - 1); lastTap = 0
+            extraUntil = 0; lastTap = 0
             act("spin", 0.9); onTap?(); return
         }
         lastTap = now
-        idx += 1; lineAt = now   // tap: the next value right away
+        peekNext(now)   // tap: another value for 10 s (each tap the next one)
         act("tickle", 0.9)
     }
     private func act(_ r: String, _ secs: Double) { react = r; reactUntil = CACurrentMediaTime() + secs }
@@ -294,7 +303,7 @@ final class SonuView: NSView {
 
     private func drawLines(_ t: CFTimeInterval) {
         guard !lines.isEmpty else { return }
-        let (top, bottom, color) = lines[idx % lines.count]
+        let (top, bottom, color) = lines[min(shownLine, lines.count - 1)]
         // Fade over the first 0.25 s of each line.
         let a = CGFloat(min(1, (t - lineAt) / 0.25))
         let x = Self.petWidth + 1, w = bounds.width - x - 1
