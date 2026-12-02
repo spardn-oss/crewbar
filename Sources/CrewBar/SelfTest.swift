@@ -268,7 +268,6 @@ enum SelfTest {
             for q in ground[(i + 1)...] where r.intersects(q) { preconditionFailure("town overlap: \(r) \(q)") }
         }
         for w in TownView.Who.allCases { if let p = TownView.perch(w) { precondition(p.y >= 9 * 1.2, "perch too high for a bird") } }
-        precondition(PeekView.activity(.editing) == "Editing files")
 
         print("selftest: ok")
     }

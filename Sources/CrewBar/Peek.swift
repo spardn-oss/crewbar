@@ -1,14 +1,12 @@
 import AppKit
 
-/// Claude working while you're in another app: Clawd climbs up at the end of that
-/// app's bar, sparks circling, with the session name and what it's doing. Tap → Claude's bar.
+/// Claude working while you're in another app: a small chip at the end of that app's bar,
+/// Clawd acting out the work (beam, punches, magnifier…) with an orange dot. Tap → Claude's bar.
 final class PeekView: NSView {
     var onTap: (() -> Void)?
-    private var name = "Claude"
-    private var activity = "Working"
     private var shownAt = CACurrentMediaTime()
     private var timer: Timer?
-    static let width: CGFloat = 170
+    static let width: CGFloat = 70   // compact: the app's buttons get the room
     static let clawdWidth: CGFloat = 66
     /// The real Clawd, so the peek acts out every mood (beam, punches, magnifier, wand, mini Clawds).
     private let clawd = ClawdView(frame: NSRect(x: 0, y: 0, width: PeekView.clawdWidth, height: 30))
@@ -33,24 +31,8 @@ final class PeekView: NSView {
     }
 
     func update(name: String, mood: ClawdView.Mood, hard: Bool) {
-        self.name = TouchBarController.short(name, 18)
-        activity = Self.activity(mood)
-        needsDisplay = true
         clawd.mood = mood
         clawd.workingHard = hard
-    }
-
-    static func activity(_ m: ClawdView.Mood) -> String {
-        switch m {
-        case .thinking: return "Thinking"
-        case .researching: return "Researching"
-        case .editing: return "Editing files"
-        case .running: return "Running a command"
-        case .skills: return "Using a skill"
-        case .agents: return "Agents working"
-        case .compacting: return "Compacting"
-        default: return "Working"
-        }
     }
 
     override func viewDidMoveToWindow() {
@@ -79,13 +61,8 @@ final class PeekView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        let right = bounds.width - Self.clawdWidth - 3
-        let n = NSAttributedString(string: name, attributes: [
-            .font: NSFont.systemFont(ofSize: 11.5, weight: .semibold), .foregroundColor: NSColor.white])
-        let a = NSAttributedString(string: activity, attributes: [
-            .font: NSFont.systemFont(ofSize: 10, weight: .medium),
-            .foregroundColor: NSColor(srgbRed: 0.95, green: 0.69, blue: 0.35, alpha: 1)])
-        n.draw(at: NSPoint(x: max(0, right - n.size().width), y: 1))
-        a.draw(at: NSPoint(x: max(0, right - a.size().width), y: 15))
+        // Claude is working: a small orange dot in the corner.
+        NSColor(srgbRed: 0.95, green: 0.65, blue: 0.36, alpha: 1).setFill()
+        NSBezierPath(ovalIn: NSRect(x: 1, y: 2, width: 5, height: 5)).fill()
     }
 }

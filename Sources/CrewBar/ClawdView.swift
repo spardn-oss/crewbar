@@ -49,6 +49,8 @@ final class ClawdView: NSView {
     var focusLeft: CGFloat = 0
     /// Small Control Strip version: stands still, only tiny props.
     var compact = false { didSet { invalidateIntrinsicContentSize() } }
+    /// Slim: just the character and a small prop, no room to walk about (its row gets the room).
+    var narrow = false { didSet { if narrow != oldValue { invalidateIntrinsicContentSize() } } }
     /// Control Strip only: the 5-hour % shown next to Clawd, so usage is always in view.
     var stripPercent: (text: String, color: NSColor)? {
         didSet { if stripPercent?.text != oldValue?.text { invalidateIntrinsicContentSize(); needsDisplay = true } }
@@ -230,7 +232,7 @@ final class ClawdView: NSView {
 
     override var isFlipped: Bool { true }
     override var intrinsicContentSize: NSSize {
-        NSSize(width: compact ? (stripPercent == nil ? 46 : 72) : 104, height: 30)
+        NSSize(width: compact ? (stripPercent == nil ? 46 : 72) : narrow ? 58 : 104, height: 30)
     }
     override init(frame: NSRect) {
         super.init(frame: frame)

@@ -100,6 +100,15 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
     var onGetLimits: (() -> Void)?
     var onUsageOpened: (() -> Void)?
     private var packButtons: [NSView] = []
+    private weak var hostWidth: NSLayoutConstraint?
+    /// The video bar: Mochi and her popcorn need only a slim slot, so the row (the seek dial) gets the rest.
+    private func slimFor(_ c: Content) {
+        let on: Bool = { if case .everyday(let e) = c, e.pack?.kind == .video { return true }; return false }()
+        clawd.narrow = on
+        hostWidth?.constant = Self.rowWidth + (on ? Self.slimRoom : 0)
+    }
+    private var slimExtra: CGFloat { clawd.narrow ? Self.slimRoom : 0 }
+    static let slimRoom: CGFloat = 46   // what the slim character gives up (104 → 58)
     private weak var packDial: SeekDial?
     private var packAlert = CrewButton(title: "", style: .primary)
     private let fiveHourMeter = LimitMeterView(title: "5h", wide: false)
@@ -266,6 +275,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
 
         let newRow = row(for: new)
         let isTown: Bool = { if case .town = new { return true }; return false }()
+        slimFor(new)
         // The messenger lives in one view at a time: follow the bar that's on screen.
         if let host = isTown ? town : mainHost, messenger.superview !== host { pin(messenger, in: host) }
         if presentedBar == nil || trayItem != self.trayItem || isTown != presentedTown {
@@ -584,7 +594,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
     private func fitPackRow() {
         // With Claude peeking in, the app name steps aside to leave room for the buttons.
         packName.isHidden = !peek.isHidden
-        var used = (peek.isHidden ? packName.fittingSize.width + 6 : PeekView.width + 6)
+        var used = (peek.isHidden ? packName.fittingSize.width + 6 : PeekView.width + 6) - slimExtra
             + (packAlert.isHidden ? 0 : packAlert.fittingSize.width + 6)
         for b in packButtons {
             used += b.fittingSize.width + 6
@@ -885,9 +895,10 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
             NSLayoutConstraint.activate([
                 // The space left of the Control Strip is ~640 pt; anything wider and the
                 // Touch Bar silently drops the whole item. esc + Clawd + this must fit.
-                host.widthAnchor.constraint(equalToConstant: Self.rowWidth),
+                host.widthAnchor.constraint(equalToConstant: Self.rowWidth + slimExtra),
                 host.heightAnchor.constraint(equalToConstant: 30),
             ])
+            hostWidth = host.constraints.first { $0.firstAttribute == .width }
             item.view = host
         default:
             return nil
