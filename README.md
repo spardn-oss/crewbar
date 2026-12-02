@@ -13,7 +13,7 @@ On a MacBook Pro's Touch Bar, in a strip above the Dock on other Macs, and above
 curl -fsSL https://raw.githubusercontent.com/spardn-oss/crewbar/main/get.sh | bash
 ```
 
-Prefer a file? Get `CrewBar-x.y.z.pkg` from [Releases](https://github.com/spardn-oss/crewbar/releases/latest). If macOS says it's from an unidentified developer, right-click the file and choose Open, or go to System Settings → Privacy & Security → Open Anyway.
+Prefer a file? Get `CrewBar-x.y.z.pkg` from [Releases](https://github.com/spardn-oss/crewbar/releases/latest). If macOS says it's from an unidentified developer, open System Settings → Privacy & Security, scroll down, click Open Anyway and enter your password.
 
 **Windows 10 / 11:** run `CrewBar-Setup-x.y.z.exe` from [Releases](https://github.com/spardn-oss/crewbar/releases/latest). If Windows says it protected your PC, choose More info → Run anyway.
 
