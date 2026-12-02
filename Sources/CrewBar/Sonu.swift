@@ -24,7 +24,7 @@ final class SonuView: NSView {
     private var look: CGFloat = 0, lookUntil: CFTimeInterval = 0, blinkAt: CFTimeInterval = 0
 
     // The Control Strip gives an item little room (~70 pt in all): Sonu plus one short value.
-    static let petWidth: CGFloat = 28, textWidth: CGFloat = 40
+    static let petWidth: CGFloat = 30, textWidth: CGFloat = 42
     override var intrinsicContentSize: NSSize { NSSize(width: Self.petWidth + (lines.isEmpty ? 4 : Self.textWidth), height: 30) }
     override var isFlipped: Bool { true }
     override init(frame: NSRect) { super.init(frame: frame); allowedTouchTypes = [.direct] }
@@ -113,12 +113,14 @@ final class SonuView: NSView {
         if !dragging { dragX *= 0.85 }
 
         // Glow behind him (pulses when working or charging; dim at the limit or on low battery).
-        let glow: CGFloat = m == "limit" || m == "low" ? 0.08 : m == "work" || m == "charge" ? 0.22 + 0.12 * CGFloat(sin(t * 3)) : 0.14 + 0.05 * CGFloat(sin(t * 1.5))
-        NSColor(srgbRed: 0.82, green: 0.89, blue: 1, alpha: glow).setFill()
-        NSBezierPath(ovalIn: NSRect(x: 1, y: 2, width: Self.petWidth - 2, height: 27)).fill()
+        // A faint haze behind him (not a disc): brighter when working or charging, dim at the limit.
+        let glow: CGFloat = m == "limit" || m == "low" ? 0.03 : m == "work" || m == "charge" ? 0.10 + 0.06 * CGFloat(sin(t * 3)) : 0.05 + 0.02 * CGFloat(sin(t * 1.5))
+        if let g = NSGradient(colors: [NSColor(srgbRed: 0.82, green: 0.89, blue: 1, alpha: glow), NSColor(srgbRed: 0.82, green: 0.89, blue: 1, alpha: 0)]) {
+            g.draw(in: NSRect(x: 0, y: 0, width: Self.petWidth, height: bounds.height), relativeCenterPosition: NSPoint(x: 0, y: -0.1))
+        }
 
         NSGraphicsContext.saveGraphicsState()
-        let k = bounds.height / 300
+        let k = bounds.height / 290   // a touch bigger; centred in his slot
         var lift = sin(t * 1.6) * 3, rot = 0.0, sx = 1 + sin(t * 2) * 0.012
         if m == "work" { lift = -14 + sin(t * 2.4) * 5 }
         if m == "done" { lift = -abs(sin(t * 6)) * 18 }
@@ -126,7 +128,7 @@ final class SonuView: NSView {
         if m == "spin" { rot = (1 - (reactUntil - t) / 0.9) * 360 }
         if m == "drift" || m == "night" { rot = -80; lift = -58 + sin(t * 1.1) * 6 }
         let tr = NSAffineTransform()
-        tr.translateX(by: dragX, yBy: 0)
+        tr.translateX(by: dragX + (Self.petWidth - 240 * bounds.height / 290) / 2, yBy: -2)
         tr.scale(by: k)
         tr.translateX(by: 0, yBy: CGFloat(lift))
         tr.translateX(by: 120, yBy: 240); tr.rotate(byDegrees: CGFloat(rot)); tr.translateX(by: -120, yBy: -240)
@@ -226,7 +228,7 @@ final class SonuView: NSView {
         let (top, bottom, color) = lines[idx % lines.count]
         // Fade over the first 0.25 s of each line.
         let a = CGFloat(min(1, (t - lineAt) / 0.25))
-        let x = Self.petWidth + 1, w = bounds.width - x - 2
+        let x = Self.petWidth + 3, w = bounds.width - x - 2
         let p = NSMutableParagraphStyle(); p.lineBreakMode = .byTruncatingTail
         NSAttributedString(string: top, attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold),
                                                      .foregroundColor: color.withAlphaComponent(a), .paragraphStyle: p])
