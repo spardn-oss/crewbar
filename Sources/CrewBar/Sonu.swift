@@ -23,7 +23,8 @@ final class SonuView: NSView {
     private var lastTap: CFTimeInterval = 0, startX: CGFloat = 0, dragX: CGFloat = 0, dragging = false, held = false
     private var look: CGFloat = 0, lookUntil: CFTimeInterval = 0, blinkAt: CFTimeInterval = 0
 
-    static let petWidth: CGFloat = 30, textWidth: CGFloat = 58
+    // The Control Strip gives an item little room (~70 pt in all): Sonu plus one short value.
+    static let petWidth: CGFloat = 28, textWidth: CGFloat = 40
     override var intrinsicContentSize: NSSize { NSSize(width: Self.petWidth + (lines.isEmpty ? 4 : Self.textWidth), height: 30) }
     override var isFlipped: Bool { true }
     override init(frame: NSRect) { super.init(frame: frame); allowedTouchTypes = [.direct] }
@@ -225,12 +226,12 @@ final class SonuView: NSView {
         let (top, bottom, color) = lines[idx % lines.count]
         // Fade over the first 0.25 s of each line.
         let a = CGFloat(min(1, (t - lineAt) / 0.25))
-        let x = Self.petWidth + 2, w = bounds.width - x - 1
+        let x = Self.petWidth + 1, w = bounds.width - x - 2
         let p = NSMutableParagraphStyle(); p.lineBreakMode = .byTruncatingTail
-        NSAttributedString(string: top, attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .semibold),
+        NSAttributedString(string: top, attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold),
                                                      .foregroundColor: color.withAlphaComponent(a), .paragraphStyle: p])
-            .draw(with: NSRect(x: x, y: 3, width: w, height: 13), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
-        NSAttributedString(string: bottom, attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 8.5, weight: .medium),
+            .draw(with: NSRect(x: x, y: 2, width: w, height: 14), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+        NSAttributedString(string: bottom, attributes: [.font: NSFont.systemFont(ofSize: 8, weight: .medium),
                                                         .foregroundColor: NSColor(white: 0.6, alpha: a), .paragraphStyle: p])
             .draw(with: NSRect(x: x, y: 16, width: w, height: 12), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
     }

@@ -109,7 +109,7 @@ enum SelfTest {
         precondition(SeekDial.showName(nowPlaying: "Netflix", page: "Netflix") == nil, "only the site's name: show the time left instead")
         let sonuL = AppDelegate.sonuLines(PlanLimits(fiveHour: .init(used: 71, resetsAt: Date().addingTimeInterval(3700)), weekly: nil, updatedAt: Date()),
                                        Conditions(battery: 12), stale: false, now: Date())
-        precondition(sonuL.first?.0 == "71% · 5h" && sonuL.first?.1.hasSuffix("left") == true && sonuL.last?.1 == "plug in soon", "Sonu's lines")
+        precondition(sonuL.first?.0 == "71%" && sonuL.first?.1 == "5h" && sonuL[1].1 == "left" && sonuL.last?.1 == "battery", "Sonu's lines")
         // Every built-in shortcut parses; junk doesn't.
         let packs = [AppPack.excel, AppPack.outlook, AppPack.whatsapp, AppPack.teams, AppPack.settings, AppPack.instagram, AppPack.sheets, AppPack.gmail, AppPack.auto(name: "x", browser: true, logo: nil), AppPack.auto(name: "x", browser: false, logo: nil), netflix, yt, AppPack.video(name: "VLC", native: true)]
         for pack in packs { for b in pack.buttons + (pack.page2 ?? []) {

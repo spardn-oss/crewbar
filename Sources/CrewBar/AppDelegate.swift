@@ -388,20 +388,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Control Strip
 
-    /// What Sonu says, in turns: usage, time left and reset, weekly, battery.
+    /// What Sonu says, in turns, one short value each (the strip is narrow): usage, time left, week, battery.
     static func sonuLines(_ l: PlanLimits, _ c: Conditions, stale: Bool, now: Date) -> [(String, String, NSColor)] {
         var out: [(String, String, NSColor)] = []
-        func left(_ d: Date?) -> String {
-            guard let d = d else { return "" }
-            let m = max(0, Int(d.timeIntervalSince(now) / 60))
-            return m >= 60 ? "\(m / 60)h \(String(format: "%02d", m % 60))m left" : "\(m)m left"
-        }
         if let w = l.fiveHour {
-            out.append(("\(Int(w.used.rounded()))% · 5h", w.used >= 100 ? "resets " + PlanLimits.resetText(w.resetsAt, wide: false, now: now) : left(w.resetsAt),
-                        stale ? NSColor(white: 0.55, alpha: 1) : PlanLimits.color(w.used)))
+            out.append(("\(Int(w.used.rounded()))%", "5h", stale ? NSColor(white: 0.55, alpha: 1) : PlanLimits.color(w.used)))
+            let m = max(0, Int(w.resetsAt.timeIntervalSince(now) / 60))
+            out.append((m >= 60 ? "\(m / 60)h\(String(format: "%02d", m % 60))" : "\(m)m", w.used >= 100 ? "to reset" : "left", .white))
         }
-        if let w = l.weekly { out.append(("Week \(Int(w.used.rounded()))%", "resets " + PlanLimits.resetText(w.resetsAt, wide: false, now: now), PlanLimits.color(w.used))) }
-        if let b = c.battery { out.append(("Battery \(b)%", c.onPower ? "charging" : b <= Everyday.lowBattery ? "plug in soon" : "on battery", .white)) }
+        if let w = l.weekly { out.append(("\(Int(w.used.rounded()))%", "week", PlanLimits.color(w.used))) }
+        if let b = c.battery { out.append(("\(b)%", c.onPower ? "charging" : "battery", b <= Everyday.lowBattery && !c.onPower ? NSColor(srgbRed: 0.89, green: 0.29, blue: 0.29, alpha: 1) : .white)) }
         return out
     }
 
@@ -539,7 +535,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             battery: conditions.battery)
         // Claude's chip on the bar carries the usage %: the strip Clawd drops its own, so it shows once.
         // Claude's chip on the bar shows the usage: Sonu skips it, so it shows once.
-        if state.claude != nil { stripClawd.lines = stripClawd.lines.filter { !$0.0.hasSuffix("· 5h") } }
+        if state.claude != nil { stripClawd.lines = stripClawd.lines.filter { $0.1 != "5h" } }
         touchBarController.show(.everyday(state))
         restoreStrip()
     }
