@@ -21,14 +21,13 @@ It adds the timer to `RunLoop.main` in `.common` modes.
 ## 2. Only left/right is real
 
 Apple: Touch Bar touches "have only a meaningful x, or horizontal, component". You can't
-detect swipes up or down. Use a hold, or a separate button, to switch modes (the seek dial
-switches wheel ↔ push-to-speed with a hold).
+detect swipes up or down. Use a hold, or a separate button, to switch modes.
 
 ## 3. A view can get touches or mouse events
 
 Most views with `allowedTouchTypes = [.direct]` get `touchesBegan / Moved / Ended`.
 Some paths deliver the same finger as `mouseDown / mouseDragged / mouseUp`. Handle both
-with the same code (`CrewButton`, `SeekDial`):
+with the same code (`CrewButton`, Alpha's audit view):
 
 ```swift
 override func touchesBegan(with e: NSEvent) { begin(e.touches(matching: .began, in: self).first?.location(in: self).x ?? 0) }

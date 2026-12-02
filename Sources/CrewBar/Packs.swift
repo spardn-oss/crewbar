@@ -15,7 +15,6 @@ struct AppPack: Equatable {
         case media(KeySender.MediaKey)    // play/pause
         case open(String)                 // a URL, e.g. a System Settings pane
         case flip                         // swap to the pack's other page (Excel: fn → F1–F12)
-        case seek(back: String, fwd: String, secs: Int)   // the seek dial: the player's own back / forward keys
     }
 
     struct Button: Equatable {
@@ -81,24 +80,10 @@ struct AppPack: Equatable {
 
     // MARK: - Packs
 
+    /// Video sites and players: CrewBar steps aside so the app's own Touch Bar (with its
+    /// scrubber) shows; the strip Clawd wears a popcorn badge. Only the mood is used.
     static func video(name: String, native: Bool) -> AppPack {
-        // YouTube seeks 10 s with j / l (arrows are only 5 s there); most others use the arrows.
-        let back = name == "YouTube" ? "j" : "left"
-        let fwd = name == "YouTube" ? "l" : "right"
-        // Web players use "f"; native apps use the standard macOS full-screen shortcut.
-        let full = native ? "cmd+ctrl+f" : "f"
-        // One seek dial in place of the −10 / +10 buttons (hold it to switch wheel ↔ push to speed).
-        var b: [Button] = [
-            Button(title: "", symbol: "", action: .seek(back: back, fwd: fwd, secs: native ? 5 : 10)),
-            Button(title: "", symbol: "playpause.fill", action: .media(.playPause), tint: "#e0805c"),
-            Button(title: "", symbol: "arrow.up.left.and.arrow.down.right", action: .keys(full)),
-        ]
-        if name == "Netflix" { b.append(Button(title: "Skip intro", symbol: "forward.end.fill", action: .keys("s"))) }
-        if name == "YouTube" {
-            b.append(Button(title: "", symbol: "captions.bubble", action: .keys("c")))
-            b.append(Button(title: "Next", symbol: "forward.end.fill", action: .keys("shift+n")))
-        }
-        return AppPack(kind: .video, name: name, mood: .watching, buttons: b)
+        AppPack(kind: .video, name: name, mood: .watching, buttons: [])
     }
 
     static let excel = AppPack(kind: .excel, name: "Excel", mood: .spreadsheet, buttons: [
