@@ -23,6 +23,8 @@ final class CrewButton: NSView {
     private let fill = CALayer()
     private var holdTimer: Timer?
     private var flashing = false
+    /// A press in progress. The Touch Bar can deliver one lift twice (measured), and a double fire undoes a toggle like play/pause.
+    private var pressed = false
 
     private static let coral = NSColor(srgbRed: 0.77, green: 0.4, blue: 0.3, alpha: 1)
     private static let fillCoral = NSColor(srgbRed: 0.88, green: 0.5, blue: 0.36, alpha: 1)
@@ -164,6 +166,7 @@ final class CrewButton: NSView {
 
     private func press(at point: NSPoint) {
         guard !flashing else { return }
+        pressed = true
         scale(to: 0.92, spring: false)
         ripple(at: point)
         guard holdDuration > 0 else { return }
@@ -183,6 +186,8 @@ final class CrewButton: NSView {
     }
 
     private func release(fire: Bool) {
+        guard pressed else { return }   // this press already ended
+        pressed = false
         scale(to: 1, spring: true)
         if holdDuration > 0 {
             guard let timer = holdTimer else { return } // already fired
