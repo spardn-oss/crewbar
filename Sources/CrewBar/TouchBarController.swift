@@ -259,7 +259,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
             if e.focusRunning != focusShownRunning {
                 focusShownRunning = e.focusRunning
                 focusButton.reset()
-                if e.focusRunning { focusButton.flash("", symbol: "stop.fill", color: NSColor(white: 0.24, alpha: 1)) }
+                if e.focusRunning { focusButton.flash("", symbol: "stop.fill", color: NSColor(white: 0.24, alpha: 1), tappable: true) }
             }
             terminalButton.isHidden = !e.hasSession
             if let pack = e.pack {
@@ -608,7 +608,7 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
         // Claude wants you: a glowing chip that jumps back to the terminal.
         packAlert.isHidden = alert == nil
         if let alert = alert, alert != shownAlert {
-            packAlert.flash(Self.short(alert, 26), symbol: "terminal", color: NSColor(srgbRed: 0.77, green: 0.4, blue: 0.3, alpha: 1))
+            packAlert.flash(Self.short(alert, 26), symbol: "terminal", color: NSColor(srgbRed: 0.77, green: 0.4, blue: 0.3, alpha: 1), tappable: true)
         }
         shownAlert = alert
         fitPackRow()

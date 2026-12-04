@@ -317,7 +317,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func openTerminal() {
         let app = lastClaudeApp ?? lastTerminal ?? (config.terminalBundleIDs + [Self.claudeDesktop]).lazy
             .compactMap { NSRunningApplication.runningApplications(withBundleIdentifier: $0).first }.first
-        if #available(macOS 14, *) { app?.activate() } else { app?.activate(options: .activateIgnoringOtherApps) }
+        // macOS 14+ refuses activate() from a background app like us; opening the app brings it forward.
+        guard let app = app else { return }
+        if let url = app.bundleURL {
+            NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration()) { _, _ in }
+        } else { app.activate(options: .activateIgnoringOtherApps) }
     }
 
     // MARK: - Everyday
@@ -448,7 +452,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let inTerminal = terminalInFront
 
         // Claude signals for when you're somewhere else.
-        conditions.claudeAsking = !inTerminal && sessions.anyAsking
+        conditions.claudeAsking = !inTerminal && sessions.all.contains { id, s in
+            (s.permission != nil || s.question != nil || s.mood == .asking)
+                && !(s.permission != nil && Self.promptKey(id, s.permission) == ignoredPrompt)
+        }
         if let d = sessions.lastDoneAt, d != seenDoneAt {
             seenDoneAt = d
             if !inTerminal { claudeDoneAwayAt = d; conditions.celebrateAt = d }

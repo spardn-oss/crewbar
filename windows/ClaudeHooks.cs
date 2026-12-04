@@ -14,8 +14,10 @@ public static class ClaudeHooks
         { "SessionStart", "SessionEnd", "Notification", "Stop", "UserPromptSubmit", "PreToolUse",
           "PostToolUse", "PostToolUseFailure", "PreCompact" };
 
-    public static string HookCommand => $"curl.exe -s -m 1 -H \"X-CrewBar: 1\" --data-binary @- {HookServer.Url("hook")}";
-    public static string StatusCommand => $"curl.exe -s -m 1 -H \"X-CrewBar: 1\" --data-binary @- {HookServer.Url("status")}";
+    // Full path: cmd.exe looks in the current (project) folder first, where a planted curl.exe would run.
+    static string Curl => "\"" + Path.Combine(Environment.SystemDirectory, "curl.exe").Replace('\\', '/') + "\"";
+    public static string HookCommand => $"{Curl} -s -m 1 -H \"X-CrewBar: 1\" --data-binary @- {HookServer.Url("hook")}";
+    public static string StatusCommand => $"{Curl} -s -m 1 -H \"X-CrewBar: 1\" --data-binary @- {HookServer.Url("status")}";
 
     public static string SettingsPath =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude", "settings.json");

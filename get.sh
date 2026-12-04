@@ -12,16 +12,23 @@ if ! pgrep -x TouchBarServer >/dev/null; then
   echo "No Touch Bar on this Mac: CrewBar will float in a strip above the Dock."
 fi
 
-URL="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" \
-  | grep -o '"browser_download_url": *"[^"]*\.zip"' | head -1 | sed 's/.*"\(http[^"]*\)"/\1/')" || true
-if [ -z "$URL" ]; then echo "Couldn't find a CrewBar release to download." >&2; exit 1; fi
+API="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest")" || API=""
+asset() { printf '%s' "$API" | grep -o "\"browser_download_url\": *\"https://github.com/$REPO/releases/download/[^\"]*/$1\"" \
+  | head -1 | sed 's/.*"\(https[^"]*\)"/\1/'; }
+URL="$(asset 'CrewBar-[0-9.]*\.zip')"
+SUMS="$(asset 'SHA256SUMS')"
+if [ -z "$URL" ] || [ -z "$SUMS" ]; then echo "Couldn't find a CrewBar release to download." >&2; exit 1; fi
+ZIP="${URL##*/}"
 
 TMP="$(mktemp -d)"
 cleanup() { rm -rf "${TMP:?}"; }
 trap cleanup EXIT
 echo "Downloading $URL"
-curl -fL --progress-bar -o "$TMP/crewbar.zip" "$URL"
-ditto -x -k "$TMP/crewbar.zip" "$TMP"
+curl -fL --progress-bar -o "$TMP/$ZIP" "$URL"
+curl -fsSL -o "$TMP/SHA256SUMS" "$SUMS"
+# Only install the exact file the release lists; anything else stops here.
+(cd "$TMP" && grep " $ZIP\$" SHA256SUMS | shasum -a 256 -c -) || { echo "Checksum didn't match: not installing." >&2; exit 1; }
+ditto -x -k "$TMP/$ZIP" "$TMP"
 DIR="$(find "$TMP" -maxdepth 1 -type d -name 'CrewBar-*' | head -1)"
 if [ -z "$DIR" ]; then echo "The download didn't contain CrewBar." >&2; exit 1; fi
 "$DIR/install.sh"

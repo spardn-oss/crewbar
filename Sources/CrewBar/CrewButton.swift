@@ -88,8 +88,9 @@ final class CrewButton: NSView {
     /// A new icon (e.g. play ↔ pause as the video changes).
     func setSymbol(_ s: String) { guard s != symbol else { return }; symbol = s; reset() }
 
-    func flash(_ text: String, symbol: String = "checkmark", color: NSColor = okGreen) {
-        flashing = true
+    /// `tappable`: a look that stays on show (an alert, a stop button), so taps still fire.
+    func flash(_ text: String, symbol: String = "checkmark", color: NSColor = okGreen, tappable: Bool = false) {
+        flashing = !tappable
         layer?.removeAnimation(forKey: "glow")
         NSAnimationContext.runAnimationGroup { ctx in
             ctx.duration = 0.18

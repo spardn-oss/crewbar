@@ -79,6 +79,7 @@ test: build
 # A download for GitHub Releases: universal app + installer, zipped.
 VERSION = $(shell /usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" packaging/Info.plist)
 release:
+	@case "$$(git branch --show-current)" in private/*) echo "Refusing: release from main, never from a private branch." >&2; exit 1;; esac
 	$(MAKE) universal
 	$(MAKE) bundle BUILD_DONE=1
 	$(BINARY) --selftest
@@ -86,7 +87,7 @@ release:
 	cp -R $(BUNDLE) install.sh uninstall.sh README.md LICENSE dist/CrewBar-$(VERSION)/
 	cp hooks/crewbar-relay.sh hooks/crewbar-statusline.sh hooks/crewbar-keepalive.sh dist/CrewBar-$(VERSION)/hooks/
 	cd dist && ditto -c -k --norsrc --noextattr --keepParent CrewBar-$(VERSION) CrewBar-$(VERSION).zip
-	@shasum -a 256 dist/CrewBar-$(VERSION).zip
+	cd dist && shasum -a 256 CrewBar-$(VERSION).zip > SHA256SUMS && cat SHA256SUMS
 
 # A double-click installer: the same universal app, hooks and install.sh, run by macOS
 # Installer for the signed-in user (packaging/pkg/postinstall). No admin password.
