@@ -9,7 +9,7 @@
     <Nullable>enable</Nullable>
     <AssemblyName>CrewBar</AssemblyName>
     <RootNamespace>CrewBar</RootNamespace>
-    <Version>1.17.0</Version>
+    <Version>1.17.1</Version>
     <Company>Akash Mondal</Company>
     <Product>CrewBar</Product>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
